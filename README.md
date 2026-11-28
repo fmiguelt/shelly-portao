@@ -73,6 +73,28 @@ A app **não sabe se o portão está aberto ou fechado**: o Shelly apenas simula
 
 Os comandos nunca são repetidos automaticamente.
 
+## Procurar o Shelly na rede
+
+Para quando não sabes o IP do Shelly ou quando ele mudou.
+
+| Onde | Botão | O que acontece ao escolher um aparelho |
+|---|---|---|
+| Configuração / Definições | **Não sei o IP: procurar na rede** | Preenche IP, geração e palavra-passe no formulário. Falta **Guardar** |
+| Ecrã principal (sem ligação ou outro aparelho no IP) | **Procurar o Shelly na rede** | Guarda logo o novo IP, mantendo o canal e a duração do impulso |
+
+1. **Rede a procurar**: os três primeiros números do IP, por exemplo `192.168.1`. Vem preenchido a partir do IP que já tinhas escrito ou guardado. Se não souberes, vê o IP do telemóvel nos detalhes da ligação Wi-Fi.
+2. **Palavra-passe**: a do Shelly, se tiver.
+3. Toca em **Procurar**. São verificados os endereços de `.2` a `.253`, vários em simultâneo, esperando até 4 segundos por cada um; podes **Parar** a qualquer momento. A procura pode parar por momentos com "A aguardar que o browser liberte ligações…": é normal, e evita que o browser deixe de responder aos pedidos seguintes. Num Mac a procura completa demora cerca de 3 minutos.
+4. Toca em **Usar este** no aparelho certo.
+
+Como reconhecer o teu:
+
+- **✓ É o Shelly que já usavas**: tem o mesmo endereço MAC que a app tinha memorizado.
+- Se tiveres vários Shellys, compara o nome, o modelo e o final do MAC com o que aparece na app Shelly.
+- **Aparelhos não identificados**: responderam, mas a app não consegue confirmar que são um Shelly. É aqui que pode aparecer um Gen1; confirma o IP no router antes de o usares.
+
+A procura apenas lê informação, sem enviar a palavra-passe nem acionar relés. Não abrange os endereços `.1` e `.254` (normalmente o router) nem outras redes. Depois de encontrares o Shelly, fixa o IP no router para não voltar a mudar.
+
 ## Tomada de reinício
 
 Se o Shelly bloquear, uma tomada inteligente entre a corrente e o Shelly permite reiniciá-lo: **Desligar**, esperar uns segundos, **Ligar**.
@@ -91,9 +113,11 @@ Se o Shelly bloquear, uma tomada inteligente entre a corrente e o Shelly permite
 | Ligar / desligar a tomada | `/rpc/Switch.Set?id=0&on=true` (ou `false`) | `/relay/0?turn=on` (ou `off`) |
 | Ping | `/shelly` | `/shelly` |
 
+Se o Shelly não responder em **4 segundos**, o pedido termina em *timeout* (na primeira vez, enquanto o Chrome pede a permissão de rede local, a espera vai até 30 segundos).
+
 Usa-se um impulso com desligar automático, e não `toggle`: com `toggle` o relé ficava ligado e só um toque em cada dois acionava o portão.
 
-Quando o Shelly permite ler a resposta (CORS), a app também:
+Quando consegue identificar o Shelly (por HTTP, se ele permitir ler a resposta, ou por WebSocket nos Gen2 e superiores), a app também:
 
 - memoriza o endereço MAC do Shelly na primeira ligação e recusa enviar comandos se outro Shelly responder no mesmo IP (se trocares o aparelho, abre **Definições** e toca em **Guardar**);
 - avisa quando a geração escolhida está errada e propõe a correção;
@@ -142,7 +166,8 @@ Sem autenticação, **qualquer pessoa ligada à tua rede Wi-Fi pode acionar o Sh
 | "Não foi possível abrir a ligação autenticada" | Chrome atualizado; permissão de rede local concedida |
 | "A geração configurada está errada" | Usar **Corrigir a configuração** |
 | VPN ligada no telemóvel | Pode impedir o acesso à rede local; desliga-a quando estiveres em casa |
-| Deixou de funcionar de um dia para o outro | O IP do Shelly mudou: fixa-o no router e atualiza as Definições |
+| Deixou de funcionar de um dia para o outro | O IP do Shelly pode ter mudado: usa **Procurar o Shelly na rede** e depois fixa o IP no router |
+| A procura não encontra o Shelly | Wi-Fi e rede indicada corretos; Shelly com energia; procurar outra vez |
 
 ## Correr localmente
 
