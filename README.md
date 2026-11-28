@@ -1,0 +1,166 @@
+# Portão da Garagem (Shelly)
+
+Uma página estática, num único ficheiro e sem dependências, para abrir e fechar o portão da garagem através de um relé [Shelly](https://www.shelly.com/) ligado à rede de casa.
+
+Cada pessoa configura a app no seu telemóvel. Os dados ficam no `localStorage` do browser, por isso várias pessoas podem usar a mesma página, cada uma no seu contexto.
+
+## Versão online
+
+**https://fmiguelt.github.io/shelly-portao/**
+
+## Requisitos
+
+| O quê | Detalhe |
+|---|---|
+| Telemóvel | **Android com Chrome** (ver [Limitações](#limitações) sobre o iPhone) |
+| Rede | O telemóvel tem de estar na rede Wi-Fi de casa (ou ligado a ela por VPN) |
+| Shelly | Gen1 ou Gen2 e superiores, com um IP fixo na rede local |
+| Palavra-passe (opcional) | Suportada só no **Gen2 ou superior**, com **Chrome 147** ou mais recente. No Gen1 tem de estar desativada |
+| Tomada (opcional) | Shelly Plug, ou outra com endereços HTTP locais para ligar e desligar |
+
+## Preparar o Shelly
+
+1. **Instala o Shelly** no comando do portão (contacto seco, em paralelo com o botão de parede) e adiciona-o à tua rede Wi-Fi. A parte elétrica deve ser feita segundo o manual do Shelly e do motor.
+2. **Descobre o IP.** Aparece na app Shelly (nas informações do dispositivo) ou na lista de dispositivos do router. Exemplo: `192.168.1.100`.
+3. **Fixa o IP** no router (reserva DHCP). Sem isto, o IP pode mudar e a app deixa de encontrar o portão.
+4. **Ativa o auto-off no próprio Shelly** (1 segundo). A app já pede ao Shelly para desligar o relé no fim do impulso, mas assim o relé também fica protegido quando é acionado por outra via.
+
+Para confirmar o IP, abre `http://IP-DO-SHELLY/shelly` no browser do telemóvel. Deve aparecer um texto com os dados do aparelho; os Gen2 e superiores incluem o campo `"gen"`.
+
+## Primeira utilização
+
+Ao abrir a página pela primeira vez é pedida a configuração:
+
+| Campo | Exemplo | Notas |
+|---|---|---|
+| O teu nome | `Ana` | Aparece no topo: "Olá, Ana" |
+| Nome da rede Wi-Fi | `CasaWiFi` | Usado nas mensagens de ligação |
+| IP do Shelly do portão | `192.168.1.100` | IP privado ou nome `.local`, com porta opcional |
+| Geração do Shelly | `Gen2 ou superior` | Gen1: Shelly 1, 1PM, 1L… |
+| Palavra-passe do Shelly | | Só Gen2 ou superior; vazio se a autenticação estiver desativada |
+| Canal do relé (avançado) | `0` | `0` é o primeiro relé |
+| Duração do impulso (avançado) | `1` | De 1 a 30 segundos |
+| Tomada (opcional) | `Nenhuma` | Pode ser configurada mais tarde |
+
+### Permissão de rede local
+
+Na primeira ligação, o Chrome pergunta se a página pode **aceder a dispositivos na rede local**. É preciso **permitir**: sem isso, uma página `https://` não consegue falar com o Shelly.
+
+Se recusaste por engano: toca no ícone à esquerda do endereço › **Permissões** › permite o acesso à rede local e recarrega a página.
+
+### Atalho no ecrã principal
+
+No Chrome: menu **⋮** › **Adicionar ao ecrã principal**. A app passa a abrir com um toque. (Continua a precisar de acesso à internet para carregar a página.)
+
+## O que há no ecrã
+
+- **Indicador de rede**: ✓ quando o Shelly responde, ✗ quando não há ligação ou quando há um problema. É verificado ao abrir a página, ao voltar a ela e quando a ligação muda.
+- **Abrir / Fechar portão**: envia um único impulso. O botão fica bloqueado durante uns segundos para evitar um segundo toque acidental.
+- **Ping ao portão**: verifica se o Shelly está online e mostra o tempo de resposta.
+- **Tomada: Ligar / Desligar**: corta ou repõe a alimentação do Shelly. "Desligar" pede um segundo toque para confirmar.
+- **Definições**: altera a configuração ou apaga os dados.
+
+A app **não sabe se o portão está aberto ou fechado**: o Shelly apenas simula um toque no botão do comando.
+
+### Mensagens depois de um comando
+
+| Mensagem | Significado |
+|---|---|
+| "O Shelly confirmou o comando." | A resposta foi lida e o Shelly aceitou |
+| "Comando enviado (sem confirmação do Shelly)." | O pedido seguiu, mas o Shelly não deixa a página ler a resposta. Um erro do Shelly pode passar despercebido |
+| "Sem resposta. O comando pode ter sido executado…" | Olha para o portão antes de tentar de novo |
+| "Comando não enviado. …" | A app detetou um problema antes de enviar |
+
+Os comandos nunca são repetidos automaticamente.
+
+## Tomada de reinício
+
+Se o Shelly bloquear, uma tomada inteligente entre a corrente e o Shelly permite reiniciá-lo: **Desligar**, esperar uns segundos, **Ligar**.
+
+- A tomada tem de estar ligada à rede **de forma independente** e ter **o seu próprio IP** (fixo no router).
+- Só serve se o Shelly for alimentado através dela. Um Shelly ligado diretamente à instalação elétrica não é afetado.
+- Em **Definições** escolhe:
+  - **Shelly Plug**: IP, geração, canal e, no Gen2 ou superior, a palavra-passe se tiver.
+  - **Outra (endereços HTTP)**: um endereço para ligar e outro para desligar, ambos na rede local e começados por `http://`. Têm de funcionar com um simples pedido GET, sem autenticação. Muitas tomadas de outras marcas só funcionam através da app do fabricante e não servem.
+
+## Como funciona
+
+| Ação | Gen2 e superiores | Gen1 |
+|---|---|---|
+| Impulso no portão | `/rpc/Switch.Set?id=0&on=true&toggle_after=1` | `/relay/0?turn=on&timer=1` |
+| Ligar / desligar a tomada | `/rpc/Switch.Set?id=0&on=true` (ou `false`) | `/relay/0?turn=on` (ou `off`) |
+| Ping | `/shelly` | `/shelly` |
+
+Usa-se um impulso com desligar automático, e não `toggle`: com `toggle` o relé ficava ligado e só um toque em cada dois acionava o portão.
+
+Quando o Shelly permite ler a resposta (CORS), a app também:
+
+- memoriza o endereço MAC do Shelly na primeira ligação e recusa enviar comandos se outro Shelly responder no mesmo IP (se trocares o aparelho, abre **Definições** e toca em **Guardar**);
+- avisa quando a geração escolhida está errada e propõe a correção;
+- avisa quando o Shelly pede palavra-passe e ela não está configurada.
+
+### Shelly com palavra-passe (Gen2 ou superior)
+
+Com a palavra-passe preenchida nas Definições, a app fala com o Shelly por WebSocket (`ws://IP-DO-SHELLY/rpc`):
+
+1. Envia o pedido; o Shelly recusa-o sem o executar e devolve um desafio.
+2. A app responde com a autenticação *digest* (SHA-256, utilizador `admin`) e repete o pedido uma vez.
+
+A palavra-passe não é enviada pela rede, apenas um resumo calculado a partir dela. O WebSocket é usado porque, por HTTP, o desafio vem num cabeçalho que a página não consegue ler.
+
+Ao abrir a app e no **Ping**, a palavra-passe é testada com um pedido só de leitura (`Switch.GetStatus`), que não mexe no portão. Se for recusada, a app não volta a tentar até guardares de novo as Definições.
+
+## Privacidade
+
+- Não há servidor, contas nem estatísticas. A página só comunica com os endereços locais que configurares.
+- A palavra-passe do Shelly, se a preencheres, fica **sem cifra** no `localStorage`. Todas as páginas em `fmiguelt.github.io` partilham a mesma origem e conseguem lê-la, por isso usa uma palavra-passe exclusiva para o Shelly.
+- A configuração fica na chave `shellyPortao.v1` do `localStorage`. **Definições › Apagar dados** remove-a; limpar os dados do site no browser também.
+- A página é pública, mas não contém dados de ninguém. Quem a abrir vê apenas o ecrã de configuração.
+
+## Segurança
+
+Sem autenticação, **qualquer pessoa ligada à tua rede Wi-Fi pode acionar o Shelly**. Se puderes, ativa a palavra-passe no Shelly (Gen2 ou superior). Usa uma palavra-passe forte no Wi-Fi e não dês acesso a visitas na rede principal (usa a rede de convidados). Nunca abras portas no router para o Shelly ficar acessível a partir da internet.
+
+## Limitações
+
+- **Nome da rede Wi-Fi:** nenhum browser deixa uma página lê-lo. O ✓ significa "o Shelly respondeu", o que indica que estás na rede certa (ou ligado a ela por VPN). Sem resposta legível, significa apenas que algo respondeu naquele IP.
+- **Ping:** não é um ping ICMP, é um pedido HTTP ao Shelly.
+- **iPhone / Safari:** não é suportado. O Safari bloqueia pedidos de uma página `https://` para um endereço `http://` local.
+- **Autenticação no Gen1:** não é suportada.
+- **Tomadas com endereços HTTP:** não suportam palavra-passe.
+- **Fora de casa:** só funciona na rede local ou através de VPN.
+
+## Resolução de problemas
+
+| Sintoma | O que verificar |
+|---|---|
+| ✗ "Sem ligação ao portão" | Wi-Fi ligado à rede certa; IP correto; Shelly com energia; rede de convidados ou "isolamento de clientes" no router |
+| ✗ "Acesso à rede local bloqueado" | Permitir o acesso nas permissões do site ([ver acima](#permissão-de-rede-local)) |
+| "sem confirmação do Shelly" | Normal se o Shelly não enviar cabeçalhos CORS. Em alguns Gen1 há a opção *Allow Cross-Origin Resource Sharing* nas definições avançadas (developer settings) |
+| Comando enviado mas o portão não se mexe | Geração e canal corretos; ligação elétrica; duração do impulso |
+| "Palavra-passe errada" | Corrigir nas Definições e **Guardar** |
+| "Não foi possível abrir a ligação autenticada" | Chrome atualizado; permissão de rede local concedida |
+| "A geração configurada está errada" | Usar **Corrigir a configuração** |
+| VPN ligada no telemóvel | Pode impedir o acesso à rede local; desliga-a quando estiveres em casa |
+| Deixou de funcionar de um dia para o outro | O IP do Shelly mudou: fixa-o no router e atualiza as Definições |
+
+## Correr localmente
+
+```bash
+python3 -m http.server 8000
+```
+
+Abre `http://localhost:8000`. Não há passo de compilação.
+
+## Publicar no GitHub Pages
+
+1. Cria um repositório (por exemplo `shelly-portao`) e envia `index.html` e `README.md` para o ramo `main`.
+2. No GitHub: **Settings** › **Pages** › **Source: Deploy from a branch** › `main` / `/ (root)` › **Save**.
+3. Ao fim de um ou dois minutos a página fica em `https://<utilizador>.github.io/shelly-portao/`.
+
+## Estrutura do projeto
+
+```
+index.html    # marcação, estilos e lógica num só ficheiro
+README.md     # este ficheiro
+```

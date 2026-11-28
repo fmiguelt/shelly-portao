@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#10141a" media="(prefers-color-scheme: dark)">
+    <title>Portão da Garagem</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d63d8'/%3E%3Cpath d='M5 14 16 6l11 8v12h-4V15H9v11H5z' fill='white'/%3E%3Cpath d='M11 17h10v2H11zm0 4h10v2H11zm0 4h10v1H11z' fill='white'/%3E%3C/svg%3E">
+    <style>
+        :root {
+            --bg: #f2f4f7;
+            --card: #ffffff;
+            --text: #17202b;
+            --muted: #5b6776;
+            --border: #d8dde4;
+            --primary: #1d63d8;
+            --primary-active: #1750b0;
+            --on-primary: #ffffff;
+            --ok: #1c7c3c;
+            --ok-bg: #e3f4e8;
+            --bad: #b3261e;
+            --bad-bg: #fbe9e7;
+            --warn: #865d00;
+            --warn-bg: #fff3d1;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #10141a;
+                --card: #1a2029;
+                --text: #e8edf3;
+                --muted: #9aa7b6;
+                --border: #303947;
+                --primary: #3f82f0;
+                --primary-active: #2f6fd8;
+                --ok: #6fd48d;
+                --ok-bg: #15321f;
+                --bad: #ff9b93;
+                --bad-bg: #3b1b19;
+                --warn: #f0c45c;
+                --warn-bg: #372c10;
+            }
+        }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body {
+            font-family: system-ui, -apple-system, Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0 auto;
+            max-width: 480px;
+            padding: 16px;
+            line-height: 1.45;
+        }
+        h1 { font-size: 26px; margin: 8px 0 16px; overflow-wrap: anywhere; }
+        h2 { font-size: 18px; margin: 0 0 8px; }
+        p { margin: 0 0 12px; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+        .muted { color: var(--muted); font-size: 14px; }
+
+        label { display: block; font-weight: 600; margin: 14px 0 4px; }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            font: inherit;
+            font-size: 16px;
+            color: var(--text);
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+        input[aria-invalid="true"] { border-color: var(--bad); }
+        fieldset { border: 0; border-top: 1px solid var(--border); margin: 20px 0 0; padding: 12px 0 0; }
+        legend { font-weight: 700; padding: 0 8px 0 0; }
+        details { margin-top: 14px; }
+        summary { cursor: pointer; color: var(--muted); }
+
+        button {
+            font: inherit;
+            font-weight: 600;
+            min-height: 48px;
+            padding: 12px 16px;
+            width: 100%;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            cursor: pointer;
+        }
+        button:disabled { opacity: .55; cursor: default; }
+        button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+        button.primary:active:not(:disabled) { background: var(--primary-active); }
+        button.danger { color: var(--bad); }
+        button.armed { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+        button.gate { min-height: 150px; font-size: 24px; border-radius: 18px; margin-bottom: 14px; }
+        .row { display: flex; gap: 10px; }
+        .stack > button { margin-top: 10px; }
+
+        .status { display: flex; gap: 12px; align-items: flex-start; }
+        .status .mark {
+            flex: 0 0 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+            font-size: 20px;
+            background: var(--bg);
+        }
+        .status strong { display: block; overflow-wrap: anywhere; }
+        .status[data-state="ok"] .mark { background: var(--ok-bg); color: var(--ok); }
+        .status[data-state="bad"] .mark { background: var(--bad-bg); color: var(--bad); }
+
+        .message { border-radius: 10px; padding: 12px; margin-bottom: 14px; font-weight: 600; background: var(--card); border: 1px solid var(--border); }
+        .message:empty { display: none; }
+        .message[data-kind="ok"] { background: var(--ok-bg); color: var(--ok); }
+        .message[data-kind="bad"] { background: var(--bad-bg); color: var(--bad); }
+        .message[data-kind="warn"] { background: var(--warn-bg); color: var(--warn); }
+        .notice { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+        .error { color: var(--bad); font-weight: 600; margin: 12px 0 0; }
+        .error:empty { display: none; }
+    </style>
+</head>
+<body>
+
+<noscript><p>Esta página precisa de JavaScript para funcionar.</p></noscript>
+
+<!-- Configuração -->
+<main id="setupView" hidden>
+    <h1 id="setupTitle">Configuração</h1>
+    <form id="setupForm" class="card" novalidate>
+        <p class="muted">Os dados ficam guardados apenas neste browser.</p>
+
+        <label for="userName">O teu nome</label>
+        <input id="userName" type="text" autocomplete="given-name" maxlength="40">
+
+        <label for="networkName">Nome da rede Wi-Fi de casa</label>
+        <input id="networkName" type="text" autocomplete="off" autocapitalize="none" maxlength="64">
+
+        <label for="gateHost">IP do Shelly do portão</label>
+        <input id="gateHost" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="192.168.1.100">
+
+        <label for="gateGen">Geração do Shelly</label>
+        <select id="gateGen">
+            <option value="gen2">Gen2 ou superior (Plus, Pro, Gen3, Gen4)</option>
+            <option value="gen1">Gen1 (Shelly 1, 1PM, 1L…)</option>
+        </select>
+
+        <div id="gatePasswordFields">
+            <label for="gatePassword">Palavra-passe do Shelly (se tiver)</label>
+            <input id="gatePassword" type="password" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <p class="muted">Deixa vazio se a autenticação estiver desativada. Fica guardada sem cifra neste browser.</p>
+        </div>
+        <p id="gateGen1Note" class="muted" hidden>No Gen1 a app não suporta palavra-passe: desativa a autenticação no Shelly.</p>
+
+        <details id="gateAdvanced">
+            <summary>Opções avançadas</summary>
+            <label for="gateChannel">Canal do relé (0 é o primeiro)</label>
+            <input id="gateChannel" type="number" inputmode="numeric" min="0" max="3" step="1">
+            <label for="pulseSeconds">Duração do impulso (segundos)</label>
+            <input id="pulseSeconds" type="number" inputmode="numeric" min="1" max="30" step="1">
+        </details>
+
+        <fieldset>
+            <legend>Tomada de reinício (opcional)</legend>
+            <p class="muted">Uma tomada que alimenta o Shelly, para o desligar e voltar a ligar se bloquear.</p>
+            <label for="plugType">Tipo</label>
+            <select id="plugType">
+                <option value="none">Nenhuma (configurar mais tarde)</option>
+                <option value="shelly">Shelly Plug</option>
+                <option value="custom">Outra (endereços HTTP)</option>
+            </select>
+
+            <div id="plugShellyFields" hidden>
+                <label for="plugHost">IP da tomada</label>
+                <input id="plugHost" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="192.168.1.101">
+                <label for="plugGen">Geração da tomada</label>
+                <select id="plugGen">
+                    <option value="gen2">Gen2 ou superior (Plus Plug S, Gen3…)</option>
+                    <option value="gen1">Gen1 (Plug, Plug S)</option>
+                </select>
+                <div id="plugPasswordFields">
+                    <label for="plugPassword">Palavra-passe da tomada (se tiver)</label>
+                    <input id="plugPassword" type="password" autocomplete="off" autocapitalize="none" spellcheck="false">
+                </div>
+                <p id="plugGen1Note" class="muted" hidden>No Gen1 a app não suporta palavra-passe: desativa a autenticação na tomada.</p>
+                <label for="plugChannel">Canal do relé (0 é o primeiro)</label>
+                <input id="plugChannel" type="number" inputmode="numeric" min="0" max="3" step="1">
+            </div>
+
+            <div id="plugCustomFields" hidden>
+                <label for="plugOnUrl">Endereço para ligar</label>
+                <input id="plugOnUrl" type="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="http://192.168.1.101/ligar">
+                <label for="plugOffUrl">Endereço para desligar</label>
+                <input id="plugOffUrl" type="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="http://192.168.1.101/desligar">
+            </div>
+        </fieldset>
+
+        <p id="formError" class="error" role="alert"></p>
+
+        <div class="stack">
+            <button type="submit" class="primary">Guardar</button>
+            <button type="button" id="cancelButton">Cancelar</button>
+            <button type="button" id="resetButton" class="danger">Apagar dados</button>
+        </div>
+    </form>
+</main>
+
+<!-- Ecrã principal -->
+<main id="mainView" hidden>
+    <h1 id="greeting"></h1>
+
+    <section id="networkStatus" class="card status" aria-live="polite">
+        <span class="mark" id="networkMark" aria-hidden="true">…</span>
+        <div>
+            <strong id="networkTitle"></strong>
+            <span class="muted" id="networkDetail"></span>
+        </div>
+    </section>
+
+    <section id="genNotice" class="card notice" hidden>
+        <p id="genNoticeText"></p>
+        <button type="button" id="genFixButton">Corrigir a configuração</button>
+    </section>
+
+    <button type="button" id="gateButton" class="primary gate">Abrir / Fechar portão</button>
+
+    <div id="message" class="message" role="status"></div>
+
+    <section class="card">
+        <button type="button" id="pingButton">Ping ao portão</button>
+    </section>
+
+    <section class="card">
+        <h2>Tomada do Shelly</h2>
+        <p class="muted" id="plugHint"></p>
+        <div class="row">
+            <button type="button" id="plugOnButton">Ligar</button>
+            <button type="button" id="plugOffButton" class="danger">Desligar</button>
+        </div>
+    </section>
+
+    <button type="button" id="settingsButton">Definições</button>
+</main>
+
+<script>
+(() => {
+    'use strict';
+
+    // A origem fmiguelt.github.io é partilhada por várias páginas, daí o prefixo.
+    const STORAGE_KEY = 'shellyPortao.v1';
+    const TIMEOUT_MS = 5000;
+    // Enquanto o Chrome espera que o utilizador responda ao pedido de permissão.
+    const PERMISSION_TIMEOUT_MS = 30000;
+    const MIN_COOLDOWN_MS = 2000;
+    const CONFIRM_MS = 4000;
+    const GEN_LABEL = { gen1: 'Gen1', gen2: 'Gen2 ou superior' };
+
+    const $ = (id) => document.getElementById(id);
+
+    let config = null;
+    let gateStatus = null;   // último resultado da verificação do portão
+    let gateCheck = null;    // verificação em curso, partilhada entre chamadas
+    let epoch = 0;           // muda com a configuração, para ignorar respostas antigas
+    let gateBusy = false;
+    let pinging = false;
+    let plugBusy = false;
+    // Aparelhos que recusaram a palavra-passe: não insistir, o Shelly bloqueia tentativas repetidas.
+    const rejectedPasswords = new Set();
+
+    /* ---------- Validação de endereços ---------- */
+
+    // Só são aceites endereços da rede local: IPv4 privado ou nome .local, com porta opcional.
+    function parseHost(value) {
+        const text = String(value || '').trim().toLowerCase().replace(/^http:\/\//, '').replace(/\/+$/, '');
+        const match = text.match(/^([a-z0-9.-]+)(?::(\d{1,5}))?$/);
+        if (!match) return null;
+        let host = match[1];
+        const port = match[2] === undefined ? null : Number(match[2]);
+        if (port !== null && (port < 1 || port > 65535)) return null;
+
+        if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+            const octets = host.split('.').map(Number);
+            if (octets.some((n) => n > 255)) return null;
+            const [a, b] = octets;
+            const isPrivate = a === 10
+                || (a === 172 && b >= 16 && b <= 31)
+                || (a === 192 && b === 168)
+                || (a === 169 && b === 254)
+                || (a === 100 && b >= 64 && b <= 127); // CGNAT, usado por VPNs como o Tailscale
+            if (!isPrivate) return null;
+            host = octets.join('.'); // remove zeros à esquerda, que o browser leria como octal
+        } else if (!/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+local$/.test(host)) {
+            return null;
+        }
+        return port === null ? host : `${host}:${port}`;
+    }
+
+    function parseLocalUrl(value) {
+        const match = String(value || '').trim().match(/^http:\/\/([^/?#]+)([/?#]\S*)?$/i);
+        if (!match) return null;
+        const host = parseHost(match[1]);
+        return host ? `http://${host}${match[2] || '/'}` : null;
+    }
+
+    /* ---------- Armazenamento ---------- */
+
+    const isGen = (g) => g === 'gen1' || g === 'gen2';
+    const isChannel = (c) => Number.isInteger(c) && c >= 0 && c <= 3;
+    const isPulse = (s) => Number.isInteger(s) && s >= 1 && s <= 30;
+
+    const isPassword = (p) => p === undefined || typeof p === 'string';
+
+    function isValidConfig(c) {
+        if (!c || typeof c.userName !== 'string' || !c.userName) return false;
+        if (typeof c.networkName !== 'string' || !c.networkName) return false;
+        const g = c.gate;
+        if (!g || parseHost(g.host) !== g.host || !isGen(g.gen) || !isChannel(g.channel) || !isPulse(g.pulseSeconds) || !isPassword(g.password)) return false;
+        const p = c.plug;
+        if (!p) return false;
+        if (p.type === 'none') return true;
+        if (p.type === 'shelly') return parseHost(p.host) === p.host && isGen(p.gen) && isChannel(p.channel) && isPassword(p.password);
+        if (p.type === 'custom') return parseLocalUrl(p.onUrl) === p.onUrl && parseLocalUrl(p.offUrl) === p.offUrl;
+        return false;
+    }
+
+    function loadConfig() {
+        try {
+            const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+            return isValidConfig(stored) ? stored : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function saveConfig() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    /* ---------- Endereços da API do Shelly ---------- */
+
+    function switchUrl(device, on, autoOffSeconds) {
+        const base = `http://${device.host}`;
+        if (device.gen === 'gen1') {
+            const timer = autoOffSeconds ? `&timer=${autoOffSeconds}` : '';
+            return `${base}/relay/${device.channel}?turn=${on ? 'on' : 'off'}${timer}`;
+        }
+        const timer = autoOffSeconds ? `&toggle_after=${autoOffSeconds}` : '';
+        return `${base}/rpc/Switch.Set?id=${device.channel}&on=${on}${timer}`;
+    }
+
+    /* ---------- Comunicação ---------- */
+
+    async function permissionState() {
+        for (const name of ['local-network', 'local-network-access']) {
+            try {
+                return (await navigator.permissions.query({ name })).state;
+            } catch { /* nome não suportado por este browser */ }
+        }
+        return 'unknown';
+    }
+
+    async function requestTimeout() {
+        return (await permissionState()) === 'prompt' ? PERMISSION_TIMEOUT_MS : TIMEOUT_MS;
+    }
+
+    async function lanFetch(url, mode) {
+        const timeout = await requestTimeout();
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeout);
+        const started = performance.now();
+        try {
+            const response = await fetch(url, {
+                mode,
+                signal: controller.signal,
+                cache: 'no-store',
+                credentials: 'omit',
+                referrerPolicy: 'no-referrer',
+                // Permite ao Chrome chamar http:// na rede local a partir de uma página https://
+                targetAddressSpace: 'local'
+            });
+            const ms = Math.round(performance.now() - started);
+            let data = null;
+            if (response.type !== 'opaque') {
+                data = await response.json().catch(() => null);
+            }
+            return { response, data, ms };
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    async function failureReason(error) {
+        if ((await permissionState()) === 'denied') return 'denied';
+        return error.name === 'AbortError' ? 'timeout' : 'network';
+    }
+
+    function describeShelly(data) {
+        if (!data || typeof data.mac !== 'string') return null;
+        return {
+            mac: data.mac.toUpperCase(),
+            gen: Number(data.gen) >= 2 ? 'gen2' : 'gen1',
+            model: String(data.model || data.type || ''),
+            auth: Boolean(data.auth_en || data.auth)
+        };
+    }
+
+    // Só leitura, por isso pode ser repetida: primeiro tenta ler a resposta (cors);
+    // se o Shelly não o permitir, confirma apenas que algo responde (no-cors).
+    async function probe(host) {
+        const url = `http://${host}/shelly`;
+        try {
+            const { response, data, ms } = await lanFetch(url, 'cors');
+            const info = response.ok ? describeShelly(data) : null;
+            return { online: true, readable: true, ms, info };
+        } catch (error) {
+            if (error.name === 'AbortError') return { online: false, reason: await failureReason(error) };
+        }
+        try {
+            const { ms } = await lanFetch(url, 'no-cors');
+            return { online: true, readable: false, ms, info: null };
+        } catch (error) {
+            return { online: false, reason: await failureReason(error) };
+        }
+    }
+
+    /* ---------- Autenticação (Gen2 ou superior) ---------- */
+
+    async function sha256(text) {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // Autenticação "digest" do Shelly: a palavra-passe nunca é enviada, só um resumo.
+    async function digestAuth(password, challenge) {
+        const { realm, nonce } = challenge;
+        const nc = challenge.nc ?? '00000001';
+        const cnonce = crypto.getRandomValues(new Uint32Array(1))[0];
+        const ha1 = await sha256(`admin:${realm}:${password}`);
+        const ha2 = await sha256('dummy_method:dummy_uri');
+        const response = await sha256(`${ha1}:${nonce}:${nc}:${cnonce}:auth:${ha2}`);
+        return { realm, username: 'admin', nonce, cnonce, nc, response, algorithm: 'SHA-256' };
+    }
+
+    // Chamada RPC por WebSocket. Ao contrário do HTTP, o desafio de autenticação chega na
+    // própria resposta, que a página consegue ler. O primeiro pedido segue sem credenciais
+    // (o Shelly recusa-o sem o executar) e é repetido uma vez já autenticado.
+    async function rpcCall(device, method, params) {
+        const timeout = await requestTimeout();
+        const outcome = await new Promise((resolve) => {
+            let socket = null;
+            let requestId = 1;
+            let pending = false; // há um pedido que o Shelly pode ter executado
+            let done = false;
+            let timer = null;
+            const finish = (result) => {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                socket?.close();
+                resolve(result);
+            };
+            const lost = () => finish({ reason: pending ? 'noreply' : 'unreachable' });
+            const send = (auth) => {
+                socket.send(JSON.stringify({ id: requestId, src: 'shelly-portao', method, params, auth }));
+                pending = true;
+            };
+
+            timer = setTimeout(lost, timeout);
+            try {
+                socket = new WebSocket(`ws://${device.host}/rpc`);
+            } catch {
+                lost();
+                return;
+            }
+            socket.onopen = () => send();
+            socket.onclose = lost;
+            socket.onmessage = async (event) => {
+                let frame;
+                try { frame = JSON.parse(event.data); } catch { return; }
+                if (frame.id !== requestId) return; // notificações do aparelho
+                if (!frame.error) {
+                    finish({ ok: true });
+                    return;
+                }
+                const { code } = frame.error;
+                if (code === 401 && requestId === 1) {
+                    pending = false;
+                    try {
+                        const auth = await digestAuth(device.password, JSON.parse(frame.error.message));
+                        if (done) return;
+                        requestId = 2;
+                        send(auth);
+                    } catch {
+                        finish({ reason: window.isSecureContext ? 'refused' : 'insecure', code });
+                    }
+                    return;
+                }
+                finish({ reason: code === 401 ? 'password' : code === 429 ? 'locked' : 'refused', code });
+            };
+        });
+
+        if (outcome.reason === 'password') rejectedPasswords.add(device.host);
+        if (outcome.reason === 'unreachable' && (await permissionState()) === 'denied') outcome.reason = 'denied';
+        return outcome;
+    }
+
+    function rpcProblem({ reason, code }) {
+        if (reason === 'denied') return offlineText(reason);
+        if (reason === 'password') return 'Palavra-passe errada. Corrige-a nas Definições.';
+        if (reason === 'locked') return 'O Shelly bloqueou temporariamente as tentativas. Espera um pouco.';
+        if (reason === 'insecure') return 'A autenticação só funciona numa página https:// ou em localhost.';
+        if (reason === 'noreply') return 'O Shelly não respondeu ao pedido autenticado.';
+        if (reason === 'unreachable') return 'Não foi possível abrir a ligação autenticada. Confirma que o Chrome está atualizado.';
+        return `O Shelly recusou o pedido (erro ${code}). Confirma o canal.`;
+    }
+
+    // Usa-se o canal autenticado se houver palavra-passe e o Shelly a pedir (ou não der para saber).
+    function needsAuth(status, device) {
+        return device.gen === 'gen2' && Boolean(device.password)
+            && (!status.readable || Boolean(status.info?.auth));
+    }
+
+    // Verifica se o aparelho está disponível e, havendo palavra-passe, se é aceite (só leitura).
+    async function inspect(device) {
+        const status = await probe(device.host);
+        if (!status.online || !needsAuth(status, device) || blocker(status, device)) return status;
+        const outcome = rejectedPasswords.has(device.host)
+            ? { reason: 'password' }
+            : await rpcCall(device, 'Switch.GetStatus', { id: device.channel });
+        return outcome.ok ? { ...status, authOk: true } : { ...status, authProblem: rpcProblem(outcome) };
+    }
+
+    // Devolve o motivo pelo qual não se deve enviar comandos a este aparelho, ou null.
+    function blocker(status, device) {
+        if (!status.online) return offlineText(status.reason);
+        if (!status.readable) return status.authProblem || null;
+        if (!status.info) return 'O aparelho neste endereço não parece ser um Shelly.';
+        if (device.mac && status.info.mac !== device.mac) {
+            return 'Responde um Shelly diferente neste endereço. Se o substituíste, abre as Definições e guarda de novo.';
+        }
+        if (status.info.gen !== device.gen) {
+            return `A geração configurada está errada: este Shelly é ${GEN_LABEL[status.info.gen]}.`;
+        }
+        if (status.info.auth && device.gen === 'gen1') {
+            return 'Este Shelly Gen1 tem palavra-passe, que a app não suporta. Desativa a autenticação.';
+        }
+        if (status.info.auth && !device.password) {
+            return 'Este Shelly pede palavra-passe: adiciona-a nas Definições.';
+        }
+        return status.authProblem || null;
+    }
+
+    // Os comandos são enviados uma única vez: repetir um impulso voltaria a mexer no portão.
+    async function sendCommand(url, readable) {
+        try {
+            const { response } = await lanFetch(url, readable ? 'cors' : 'no-cors');
+            if (!readable) return { kind: 'ok', text: 'Comando enviado (sem confirmação do Shelly).' };
+            if (response.ok) return { kind: 'ok', text: 'O Shelly confirmou o comando.' };
+            return { kind: 'bad', text: `O Shelly recusou o comando (erro ${response.status}). Confirma a geração e o canal.` };
+        } catch (error) {
+            const reason = await failureReason(error);
+            if (reason === 'denied') return { kind: 'bad', text: offlineText(reason) };
+            return { kind: 'warn', text: 'Sem resposta. O comando pode ter sido executado: confirma antes de tentar de novo.' };
+        }
+    }
+
+    async function sendSwitch(device, status, on, autoOffSeconds) {
+        if (!needsAuth(status, device)) {
+            return sendCommand(switchUrl(device, on, autoOffSeconds), status.readable);
+        }
+        const params = { id: device.channel, on };
+        if (autoOffSeconds) params.toggle_after = autoOffSeconds;
+        const outcome = await rpcCall(device, 'Switch.Set', params);
+        if (outcome.ok) return { kind: 'ok', text: 'O Shelly confirmou o comando.' };
+        if (outcome.reason === 'noreply') {
+            return { kind: 'warn', text: 'Sem resposta. O comando pode ter sido executado: confirma antes de tentar de novo.' };
+        }
+        return { kind: 'bad', text: rpcProblem(outcome) };
+    }
+
+    function offlineText(reason) {
+        if (reason === 'denied') {
+            return 'O Chrome está a bloquear o acesso à rede local. Toca no ícone à esquerda do endereço › Permissões › permite o acesso à rede local e recarrega a página.';
+        }
+        if (reason === 'timeout') return 'Sem resposta dentro do tempo limite.';
+        return 'Não foi possível comunicar com o aparelho.';
+    }
+
+    /* ---------- Ecrã principal ---------- */
+
+    function showMessage(text, kind = '') {
+        const el = $('message');
+        el.textContent = text;
+        el.dataset.kind = kind;
+    }
+
+    function onCellular() {
+        return navigator.connection?.type === 'cellular';
+    }
+
+    function showNetwork(state, title, detail) {
+        $('networkStatus').dataset.state = state;
+        $('networkMark').textContent = state === 'ok' ? '✓' : state === 'bad' ? '✗' : '…';
+        $('networkTitle').textContent = title;
+        $('networkDetail').textContent = detail;
+    }
+
+    function renderGateStatus(status) {
+        const network = config.networkName;
+        const problem = blocker(status, config.gate);
+        const wrongGen = status.info && status.info.gen !== config.gate.gen
+            && (!config.gate.mac || status.info.mac === config.gate.mac);
+
+        $('genNotice').hidden = !wrongGen;
+        if (wrongGen) {
+            $('genNoticeText').textContent =
+                `Está configurado como ${GEN_LABEL[config.gate.gen]}, mas o Shelly é ${GEN_LABEL[status.info.gen]}.`;
+        }
+
+        if (!status.online) {
+            if (status.reason === 'denied') {
+                showNetwork('bad', 'Acesso à rede local bloqueado', offlineText('denied'));
+            } else {
+                const hint = onCellular()
+                    ? `Estás a usar dados móveis: liga o Wi-Fi à rede ${network}.`
+                    : `Confirma que estás na rede ${network} e que o Shelly tem energia.`;
+                showNetwork('bad', `Sem ligação ao portão`, hint);
+            }
+        } else if (problem) {
+            showNetwork('bad', 'O portão não está disponível', problem);
+        } else {
+            const detail = status.authOk
+                ? `O Shelly do portão aceitou a palavra-passe (resposta em ${status.ms} ms).`
+                : status.readable
+                ? `O Shelly do portão respondeu em ${status.ms} ms.`
+                : `Há resposta em ${config.gate.host} (${status.ms} ms), mas não é possível confirmar que é o teu Shelly.`;
+            showNetwork('ok', `Ligado à rede ${network}`, detail);
+        }
+    }
+
+    function checkGate() {
+        if (gateCheck) return gateCheck;
+        const startedAt = epoch;
+        showNetwork('checking', `A verificar a rede ${config.networkName}…`, '');
+
+        const check = inspect(config.gate).then((status) => {
+            if (startedAt !== epoch) return null;
+            gateCheck = null;
+            gateStatus = status;
+            // Guarda a identidade do Shelly na primeira resposta legível.
+            if (status.info && !config.gate.mac && status.info.gen === config.gate.gen) {
+                config.gate.mac = status.info.mac;
+                saveConfig();
+            }
+            renderGateStatus(status);
+            return status;
+        });
+        gateCheck = check;
+        return check;
+    }
+
+    async function operateGate() {
+        if (gateBusy) return;
+        gateBusy = true;
+        const button = $('gateButton');
+        button.disabled = true;
+        button.textContent = 'A enviar…';
+        showMessage('A enviar o comando…');
+        const startedAt = epoch;
+        let cooldown = 0;
+
+        try {
+            let status = gateCheck ? await gateCheck : gateStatus;
+            if (!status || !status.online) status = await checkGate();
+            if (startedAt !== epoch || !status) return;
+
+            const problem = blocker(status, config.gate);
+            if (problem) {
+                showMessage(`Comando não enviado. ${problem}`, 'bad');
+                return;
+            }
+            const result = await sendSwitch(config.gate, status, true, config.gate.pulseSeconds);
+            if (startedAt !== epoch) return;
+            showMessage(result.text, result.kind);
+            cooldown = Math.max(MIN_COOLDOWN_MS, (config.gate.pulseSeconds + 1) * 1000);
+            if (result.kind !== 'ok') checkGate();
+        } finally {
+            // Evita que um duplo toque envie um segundo impulso.
+            setTimeout(() => {
+                gateBusy = false;
+                button.disabled = false;
+                button.textContent = 'Abrir / Fechar portão';
+            }, cooldown);
+        }
+    }
+
+    async function ping() {
+        if (pinging) return;
+        pinging = true;
+        $('pingButton').disabled = true;
+        showMessage('A fazer ping ao portão…');
+        const startedAt = epoch;
+        try {
+            const status = await checkGate();
+            if (startedAt !== epoch || !status) return;
+            const problem = blocker(status, config.gate);
+            if (!status.online) {
+                showMessage(`Offline. ${offlineText(status.reason)}`, 'bad');
+            } else if (problem) {
+                showMessage(`Respondeu em ${status.ms} ms, mas há um problema: ${problem}`, 'warn');
+            } else {
+                const model = status.info?.model ? ` · ${status.info.model}` : '';
+                const auth = status.authOk ? ' · palavra-passe aceite' : '';
+                showMessage(`Online · ${status.ms} ms${model}${auth}`, 'ok');
+            }
+        } finally {
+            pinging = false;
+            $('pingButton').disabled = false;
+        }
+    }
+
+    /* ---------- Tomada ---------- */
+
+    function setPlugButtons() {
+        const missing = config.plug.type === 'none';
+        $('plugOnButton').disabled = plugBusy || missing;
+        $('plugOffButton').disabled = plugBusy || missing;
+        $('plugHint').textContent = missing
+            ? 'Ainda não configurada. Podes adicioná-la nas Definições.'
+            : 'Desliga e volta a ligar a alimentação do Shelly se ele bloquear.';
+    }
+
+    async function operatePlug(on) {
+        if (plugBusy || config.plug.type === 'none') return;
+        plugBusy = true;
+        setPlugButtons();
+        showMessage(on ? 'A ligar a tomada…' : 'A desligar a tomada…');
+        const startedAt = epoch;
+        const plug = config.plug;
+
+        try {
+            let result;
+            if (plug.type === 'custom') {
+                result = await sendCommand(on ? plug.onUrl : plug.offUrl, false);
+            } else {
+                const status = await inspect(plug);
+                if (startedAt !== epoch) return;
+                const problem = blocker(status, plug);
+                result = problem
+                    ? { kind: 'bad', text: `Comando não enviado. ${problem}` }
+                    : await sendSwitch(plug, status, on);
+            }
+            if (startedAt !== epoch) return;
+            const after = result.kind === 'ok'
+                ? (on ? ' O Shelly pode demorar alguns segundos a arrancar: confirma com o Ping.' : ' Espera uns segundos antes de voltar a ligar.')
+                : '';
+            showMessage(`Tomada: ${result.text}${after}`, result.kind);
+            // O estado do portão deixou de ser fiável.
+            gateStatus = null;
+        } finally {
+            plugBusy = false;
+            setPlugButtons();
+        }
+    }
+
+    // Confirmação em dois toques, para ações que não devem acontecer por engano.
+    function confirmOnSecondTap(button, confirmText, action) {
+        const label = button.textContent;
+        let timer = null;
+        const disarm = () => {
+            clearTimeout(timer);
+            timer = null;
+            button.classList.remove('armed');
+            button.textContent = label;
+        };
+        button.addEventListener('click', () => {
+            if (timer === null) {
+                button.classList.add('armed');
+                button.textContent = confirmText;
+                timer = setTimeout(disarm, CONFIRM_MS);
+            } else {
+                disarm();
+                action();
+            }
+        });
+        return disarm;
+    }
+
+    /* ---------- Formulário ---------- */
+
+    function togglePasswordFields() {
+        for (const prefix of ['gate', 'plug']) {
+            const gen1 = $(`${prefix}Gen`).value === 'gen1';
+            $(`${prefix}PasswordFields`).hidden = gen1;
+            $(`${prefix}Gen1Note`).hidden = !gen1;
+        }
+    }
+
+    function togglePlugFields() {
+        const type = $('plugType').value;
+        $('plugShellyFields').hidden = type !== 'shelly';
+        $('plugCustomFields').hidden = type !== 'custom';
+    }
+
+    function showSetup() {
+        const gate = config?.gate;
+        const plug = config?.plug;
+        $('setupTitle').textContent = config ? 'Definições' : 'Bem-vindo! Vamos configurar';
+        $('userName').value = config?.userName ?? '';
+        $('networkName').value = config?.networkName ?? '';
+        $('gateHost').value = gate?.host ?? '';
+        $('gateGen').value = gate?.gen ?? 'gen2';
+        $('gatePassword').value = gate?.password ?? '';
+        $('gateChannel').value = gate?.channel ?? 0;
+        $('pulseSeconds').value = gate?.pulseSeconds ?? 1;
+        $('plugType').value = plug?.type ?? 'none';
+        $('plugHost').value = plug?.host ?? '';
+        $('plugGen').value = plug?.gen ?? 'gen2';
+        $('plugPassword').value = plug?.password ?? '';
+        $('plugChannel').value = plug?.channel ?? 0;
+        $('plugOnUrl').value = plug?.onUrl ?? '';
+        $('plugOffUrl').value = plug?.offUrl ?? '';
+        $('gateAdvanced').open = false;
+        $('formError').textContent = '';
+        document.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+        $('cancelButton').hidden = !config;
+        $('resetButton').hidden = !config;
+        disarmReset();
+        togglePlugFields();
+        togglePasswordFields();
+        $('mainView').hidden = true;
+        $('setupView').hidden = false;
+        window.scrollTo(0, 0);
+    }
+
+    function showMain() {
+        $('setupView').hidden = true;
+        $('mainView').hidden = false;
+        $('greeting').textContent = `Olá, ${config.userName}`;
+        $('genNotice').hidden = true;
+        showMessage('');
+        setPlugButtons();
+        window.scrollTo(0, 0);
+        checkGate();
+    }
+
+    // Lê e valida o formulário; lança um erro com o campo em falta.
+    function readForm() {
+        const fail = (id, message) => {
+            throw Object.assign(new Error(message), { field: id });
+        };
+        const text = (id, message) => $(id).value.trim() || fail(id, message);
+        const host = (id) => parseHost($(id).value)
+            || fail(id, 'Indica um IP da rede local (por exemplo 192.168.1.100) ou um nome terminado em .local.');
+        const url = (id) => parseLocalUrl($(id).value)
+            || fail(id, 'Indica um endereço da rede local começado por http://');
+        const integer = (id, check, message) => {
+            const raw = $(id).value.trim();
+            const n = Number(raw);
+            return raw !== '' && check(n) ? n : fail(id, message);
+        };
+        // A palavra-passe não é aparada: os espaços podem fazer parte dela.
+        const password = (prefix) => ($(`${prefix}Gen`).value === 'gen2' ? $(`${prefix}Password`).value : '');
+        const channel = (id) => integer(id, isChannel, 'O canal tem de ser um número entre 0 e 3.');
+
+        const result = {
+            userName: text('userName', 'Indica o teu nome.'),
+            networkName: text('networkName', 'Indica o nome da rede Wi-Fi.'),
+            gate: {
+                host: host('gateHost'),
+                gen: $('gateGen').value,
+                channel: channel('gateChannel'),
+                pulseSeconds: integer('pulseSeconds', isPulse, 'O impulso tem de ter entre 1 e 30 segundos.'),
+                password: password('gate'),
+                mac: null
+            },
+            plug: { type: $('plugType').value }
+        };
+        if (result.plug.type === 'shelly') {
+            Object.assign(result.plug, { host: host('plugHost'), gen: $('plugGen').value, channel: channel('plugChannel'), password: password('plug') });
+            if (result.plug.host === result.gate.host) {
+                fail('plugHost', 'A tomada tem de ter um IP diferente do Shelly do portão.');
+            }
+        } else if (result.plug.type === 'custom') {
+            Object.assign(result.plug, { onUrl: url('plugOnUrl'), offUrl: url('plugOffUrl') });
+        }
+        return result;
+    }
+
+    function resetState() {
+        epoch += 1;
+        gateStatus = null;
+        gateCheck = null;
+        rejectedPasswords.clear();
+    }
+
+    $('setupForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        document.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+        let next;
+        try {
+            next = readForm();
+        } catch (error) {
+            if (!error.field) throw error;
+            const field = $(error.field);
+            if (field.closest('details')) field.closest('details').open = true;
+            field.setAttribute('aria-invalid', 'true');
+            $('formError').textContent = error.message;
+            field.focus();
+            return;
+        }
+        config = next;
+        resetState();
+        const saved = saveConfig();
+        showMain();
+        if (!saved) {
+            showMessage('Não foi possível guardar: a configuração perde-se ao fechar a página.', 'warn');
+        }
+    });
+
+    const disarmReset = confirmOnSecondTap($('resetButton'), 'Tocar de novo para apagar', () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch { /* sem armazenamento */ }
+        config = null;
+        resetState();
+        showSetup();
+    });
+
+    confirmOnSecondTap($('plugOffButton'), 'Confirmar: desligar', () => operatePlug(false));
+    $('plugOnButton').addEventListener('click', () => operatePlug(true));
+    $('plugType').addEventListener('change', togglePlugFields);
+    $('gateGen').addEventListener('change', togglePasswordFields);
+    $('plugGen').addEventListener('change', togglePasswordFields);
+    $('cancelButton').addEventListener('click', showMain);
+    $('settingsButton').addEventListener('click', showSetup);
+    $('gateButton').addEventListener('click', operateGate);
+    $('pingButton').addEventListener('click', ping);
+    $('genFixButton').addEventListener('click', () => {
+        const gen = gateStatus?.info?.gen;
+        if (!gen) return;
+        config.gate.gen = gen;
+        resetState();
+        saveConfig();
+        showMain();
+    });
+
+    // Volta a verificar quando a app regressa ao ecrã ou a rede muda.
+    const recheck = () => {
+        if (config && !$('mainView').hidden && document.visibilityState === 'visible') checkGate();
+    };
+    document.addEventListener('visibilitychange', recheck);
+    window.addEventListener('online', recheck);
+    navigator.connection?.addEventListener?.('change', recheck);
+
+    config = loadConfig();
+    if (config) showMain();
+    else showSetup();
+})();
+</script>
+
+</body>
+</html>
