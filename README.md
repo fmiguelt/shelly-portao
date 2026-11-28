@@ -1,6 +1,6 @@
 # Portão da Garagem (Shelly)
 
-Uma página estática, num único ficheiro e sem dependências, para abrir e fechar o portão da garagem através de um relé [Shelly](https://www.shelly.com/) ligado à rede de casa.
+Uma página estática, sem dependências, instalável como app e capaz de abrir sem internet, para abrir e fechar o portão da garagem através de um relé [Shelly](https://www.shelly.com/) ligado à rede de casa.
 
 Cada pessoa configura a app no seu telemóvel. Os dados ficam no `localStorage` do browser, por isso várias pessoas podem usar a mesma página, cada uma no seu contexto.
 
@@ -48,9 +48,27 @@ Na primeira ligação, o Chrome pergunta se a página pode **aceder a dispositiv
 
 Se recusaste por engano: toca no ícone à esquerda do endereço › **Permissões** › permite o acesso à rede local e recarrega a página.
 
-### Atalho no ecrã principal
+## Instalar como app e usar sem internet
 
-No Chrome: menu **⋮** › **Adicionar ao ecrã principal**. A app passa a abrir com um toque. (Continua a precisar de acesso à internet para carregar a página.)
+1. **Com internet**, abre https://fmiguelt.github.io/shelly-portao/ no Chrome. A primeira abertura descarrega a app para o telemóvel.
+2. Toca em **Instalar app** na própria página ou, se o botão não aparecer, no menu **⋮** do Chrome › **Instalar app** (ou **Adicionar ao ecrã principal**).
+3. Abre a app pelo ícone **Portão**. A partir daqui não precisa de internet, apenas de estar na rede do Shelly.
+
+A configuração é a mesma no Chrome e na app instalada.
+
+### Wi-Fi sem acesso à internet
+
+- Se o Android avisar que a rede não tem internet, **mantém a ligação** a essa rede (e, se houver a opção, não voltes a perguntar).
+- Se o telemóvel passar a usar os **dados móveis**, deixa de chegar ao Shelly: desliga os dados móveis enquanto usas a app.
+- A permissão de [rede local](#permissão-de-rede-local) continua a ser necessária. Convém dá-la logo na primeira utilização.
+
+Para confirmar que está tudo pronto: ativa o modo de avião, volta a ligar apenas o Wi-Fi, abre a app e faz **Ping**.
+
+### Atualizações
+
+A app abre sempre com a cópia guardada e procura uma versão nova em segundo plano. Uma atualização aparece na **abertura seguinte** a uma abertura com internet: fecha a app por completo e volta a abri-la.
+
+Limpar os dados do site no Chrome apaga a configuração **e** a cópia offline.
 
 ## O que há no ecrã
 
@@ -136,7 +154,7 @@ Ao abrir a app e no **Ping**, a palavra-passe é testada com um pedido só de le
 
 ## Privacidade
 
-- Não há servidor, contas nem estatísticas. A página só comunica com os endereços locais que configurares.
+- Não há servidor próprio, contas nem estatísticas. Além de descarregar a própria app do GitHub Pages, a página só comunica com endereços da rede local: os que configurares e, durante a procura, os da rede indicada.
 - A palavra-passe do Shelly, se a preencheres, fica **sem cifra** no `localStorage`. Todas as páginas em `fmiguelt.github.io` partilham a mesma origem e conseguem lê-la, por isso usa uma palavra-passe exclusiva para o Shelly.
 - A configuração fica na chave `shellyPortao.v1` do `localStorage`. **Definições › Apagar dados** remove-a; limpar os dados do site no browser também.
 - A página é pública, mas não contém dados de ninguém. Quem a abrir vê apenas o ecrã de configuração.
@@ -168,6 +186,9 @@ Sem autenticação, **qualquer pessoa ligada à tua rede Wi-Fi pode acionar o Sh
 | VPN ligada no telemóvel | Pode impedir o acesso à rede local; desliga-a quando estiveres em casa |
 | Deixou de funcionar de um dia para o outro | O IP do Shelly pode ter mudado: usa **Procurar o Shelly na rede** e depois fixa o IP no router |
 | A procura não encontra o Shelly | Wi-Fi e rede indicada corretos; Shelly com energia; procurar outra vez |
+| A app não abre sem internet | Foi aberta pelo menos uma vez com internet? Se limpaste os dados do site, abre-a de novo com internet |
+| Não aparece **Instalar app** | Pode já estar instalada; usa o menu **⋮** do Chrome |
+| Sem internet, o portão não responde | Dados móveis desligados e telemóvel ligado ao Wi-Fi do Shelly |
 
 ## Correr localmente
 
@@ -175,17 +196,22 @@ Sem autenticação, **qualquer pessoa ligada à tua rede Wi-Fi pode acionar o Sh
 python3 -m http.server 8000
 ```
 
-Abre `http://localhost:8000`. Não há passo de compilação.
+Abre `http://localhost:8000`. Não há passo de compilação. Como a app guarda uma cópia, ao alterares ficheiros é preciso recarregar duas vezes para veres a versão nova.
 
 ## Publicar no GitHub Pages
 
-1. Cria um repositório (por exemplo `shelly-portao`) e envia `index.html` e `README.md` para o ramo `main`.
+1. Cria um repositório (por exemplo `shelly-portao`) e envia todos os ficheiros do projeto para o ramo `main`.
 2. No GitHub: **Settings** › **Pages** › **Source: Deploy from a branch** › `main` / `/ (root)` › **Save**.
 3. Ao fim de um ou dois minutos a página fica em `https://<utilizador>.github.io/shelly-portao/`.
 
 ## Estrutura do projeto
 
 ```
-index.html    # marcação, estilos e lógica num só ficheiro
-README.md     # este ficheiro
+index.html              # marcação, estilos e lógica
+sw.js                   # service worker: cópia offline
+manifest.webmanifest    # nome, cores e ícones da app instalada
+icons/                  # ícones da app
+README.md               # este ficheiro
 ```
+
+Se acrescentares ou renomeares ficheiros da app, atualiza a lista `FILES` e a versão `CACHE` em `sw.js`.

@@ -7,6 +7,7 @@
     <meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#10141a" media="(prefers-color-scheme: dark)">
     <title>Portão da Garagem</title>
+    <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d63d8'/%3E%3Cpath d='M5 14 16 6l11 8v12h-4V15H9v11H5z' fill='white'/%3E%3Cpath d='M11 17h10v2H11zm0 4h10v2H11zm0 4h10v1H11z' fill='white'/%3E%3C/svg%3E">
     <style>
         :root {
@@ -127,6 +128,7 @@
         .error { color: var(--bad); font-weight: 600; margin: 12px 0 0; }
         .error:empty { display: none; }
         #setupScanButton { margin-top: 8px; }
+        .install { margin-top: 10px; }
         #mainScanButton { margin-bottom: 14px; }
         progress { width: 100%; accent-color: var(--primary); margin-bottom: 14px; }
         .result strong { display: block; overflow-wrap: anywhere; }
@@ -218,6 +220,7 @@
             <button type="submit" class="primary">Guardar</button>
             <button type="button" id="cancelButton">Cancelar</button>
             <button type="button" id="resetButton" class="danger">Apagar dados</button>
+            <button type="button" class="install" hidden>Instalar app</button>
         </div>
     </form>
 </main>
@@ -259,6 +262,7 @@
     </section>
 
     <button type="button" id="settingsButton">Definições</button>
+    <button type="button" class="install" hidden>Instalar app</button>
 </main>
 
 <!-- Procura do Shelly na rede -->
@@ -1291,6 +1295,33 @@
     document.addEventListener('visibilitychange', recheck);
     window.addEventListener('online', recheck);
     navigator.connection?.addEventListener?.('change', recheck);
+
+    /* ---------- App instalável e sem internet ---------- */
+
+    let installPrompt = null; // pedido de instalação que o Chrome disponibiliza
+
+    function setInstallPrompt(prompt) {
+        installPrompt = prompt;
+        for (const button of document.querySelectorAll('.install')) button.hidden = !prompt;
+    }
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        setInstallPrompt(event);
+    });
+    window.addEventListener('appinstalled', () => setInstallPrompt(null));
+    for (const button of document.querySelectorAll('.install')) {
+        button.addEventListener('click', () => {
+            const prompt = installPrompt;
+            setInstallPrompt(null); // cada pedido só pode ser usado uma vez
+            prompt?.prompt();
+        });
+    }
+
+    // Sem suporte (por exemplo, a abrir o ficheiro diretamente) a app funciona na mesma, só com rede.
+    navigator.serviceWorker?.register('sw.js').catch(() => {});
+    // Pede ao browser para não apagar a configuração nem a cópia offline quando faltar espaço.
+    navigator.storage?.persist?.().catch(() => {});
 
     config = loadConfig();
     if (config) showMain();
