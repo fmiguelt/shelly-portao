@@ -68,6 +68,8 @@ Para confirmar que está tudo pronto: ativa o modo de avião, volta a ligar apen
 
 A app abre sempre com a cópia guardada e procura uma versão nova em segundo plano. Uma atualização aparece na **abertura seguinte** a uma abertura com internet: fecha a app por completo e volta a abri-la.
 
+O **número da versão** aparece no fundo da página: serve para confirmar que cópia está no telemóvel.
+
 Limpar os dados do site no Chrome apaga a configuração **e** a cópia offline.
 
 ## O que há no ecrã
@@ -214,4 +216,4 @@ icons/                  # ícones da app
 README.md               # este ficheiro
 ```
 
-Se acrescentares ou renomeares ficheiros da app, atualiza a lista `FILES` e a versão `CACHE` em `sw.js`.
+Em cada alteração publicada, aumenta o número da versão no fundo do `index.html`. Se acrescentares ou renomeares ficheiros da app, atualiza a lista `FILES` e a versão `CACHE` em `sw.js`.
