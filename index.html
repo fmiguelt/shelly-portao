@@ -100,7 +100,11 @@
         button.primary:active:not(:disabled) { background: var(--primary-active); }
         button.danger { color: var(--bad); }
         button.armed { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
-        button.gate { min-height: 150px; font-size: 24px; border-radius: 18px; margin-bottom: 14px; }
+        button.gate { min-height: 150px; font-size: 24px; border-radius: 18px; margin-bottom: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+        .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .choices button { flex: 1 1 40%; width: auto; overflow-wrap: anywhere; }
+        .choices button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+        .notice button { margin-top: 8px; }
         .row { display: flex; gap: 10px; }
         .stack > button { margin-top: 10px; }
 
@@ -127,7 +131,8 @@
         .notice { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
         .error { color: var(--bad); font-weight: 600; margin: 12px 0 0; }
         .error:empty { display: none; }
-        #setupScanButton { margin-top: 8px; }
+        #setupScanButton, #detectButton { margin-top: 8px; }
+        #detectChoices { margin-top: 8px; }
         .install { margin-top: 10px; }
         .version { text-align: center; margin-top: 20px; }
         #mainScanButton { margin-bottom: 14px; }
@@ -152,7 +157,12 @@
         <label for="userName">O teu nome</label>
         <input id="userName" type="text" autocomplete="given-name" maxlength="40">
 
-        <label for="networkName">Nome da rede Wi-Fi de casa</label>
+        <div id="profileNameFields" hidden>
+            <label for="profileName">Nome deste portão</label>
+            <input id="profileName" type="text" autocomplete="off" maxlength="30" placeholder="Casa">
+        </div>
+
+        <label for="networkName">Nome da rede Wi-Fi (opcional)</label>
         <input id="networkName" type="text" autocomplete="off" autocapitalize="none" maxlength="64">
 
         <label for="gateHost">IP do Shelly do portão</label>
@@ -220,6 +230,8 @@
         <div class="stack">
             <button type="submit" class="primary">Guardar</button>
             <button type="button" id="cancelButton">Cancelar</button>
+            <button type="button" id="addProfileButton">Adicionar outro portão</button>
+            <button type="button" id="removeProfileButton" class="danger">Remover este portão</button>
             <button type="button" id="resetButton" class="danger">Apagar dados</button>
             <button type="button" class="install" hidden>Instalar app</button>
         </div>
@@ -230,12 +242,20 @@
 <main id="mainView" hidden>
     <h1 id="greeting"></h1>
 
+    <nav id="profileBar" class="choices" aria-label="Portões" hidden></nav>
+
     <section id="networkStatus" class="card status" aria-live="polite">
         <span class="mark" id="networkMark" aria-hidden="true">…</span>
         <div>
             <strong id="networkTitle"></strong>
             <span class="muted" id="networkDetail"></span>
         </div>
+    </section>
+
+    <section id="otherNotice" class="card notice" hidden>
+        <p id="otherNoticeText"></p>
+        <button type="button" id="switchProfileButton" hidden></button>
+        <button type="button" id="adoptButton" hidden>Passar a usar este Shelly</button>
     </section>
 
     <button type="button" id="mainScanButton" hidden>Procurar o Shelly na rede</button>
@@ -272,7 +292,9 @@
     <form id="scanForm" class="card" novalidate>
         <label for="scanPrefix">Rede a procurar</label>
         <input id="scanPrefix" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="192.168.1">
-        <p class="muted">São os três primeiros números do IP. Se não souberes, vê o IP deste telemóvel nos detalhes da ligação Wi-Fi. São procurados os endereços de .2 a .253.</p>
+        <button type="button" id="detectButton">Detetar a minha rede</button>
+        <div id="detectChoices" class="choices" hidden></div>
+        <p class="muted">São os três primeiros números do IP. Se não souberes, deixa vazio e a app tenta detetar a rede. São procurados os endereços de .2 a .253.</p>
 
         <label for="scanPassword">Palavra-passe do Shelly (se tiver)</label>
         <input id="scanPassword" type="password" autocomplete="off" autocapitalize="none" spellcheck="false">
@@ -296,14 +318,15 @@
 </main>
 
 <!-- Aumentar a versão em cada alteração publicada, para se saber que cópia o telemóvel tem. -->
-<footer class="muted version">Versão 1.3.0</footer>
+<footer class="muted version">Versão 1.4.0</footer>
 
 <script>
 (() => {
     'use strict';
 
     // A origem fmiguelt.github.io é partilhada por várias páginas, daí o prefixo.
-    const STORAGE_KEY = 'shellyPortao.v1';
+    const STORAGE_KEY = 'shellyPortao.v2';
+    const OLD_STORAGE_KEY = 'shellyPortao.v1'; // formato de um só portão, convertido ao abrir
     const TIMEOUT_MS = 4000;
     // Enquanto o Chrome espera que o utilizador responda ao pedido de permissão.
     const PERMISSION_TIMEOUT_MS = 30000;
@@ -314,11 +337,20 @@
     const SCAN_PARALLEL = 24;
     const SCAN_TIMEOUT_MS = TIMEOUT_MS;
     const SCAN_MAX_PENDING = 100;
+    // Endereços habituais de routers, para adivinhar a rede: o browser não revela o IP do telemóvel.
+    const ROUTER_GUESSES = [
+        '192.168.1.1', '192.168.1.254', '192.168.0.1', '192.168.0.254',
+        '192.168.2.1', '192.168.8.1', '192.168.10.1', '192.168.15.1', '192.168.31.1', '192.168.50.1',
+        '192.168.68.1', '192.168.86.1', '192.168.88.1', '192.168.100.1', '192.168.178.1',
+        '10.0.0.1', '10.0.0.138', '10.0.1.1', '10.1.1.1', '172.16.0.1'
+    ];
     const GEN_LABEL = { gen1: 'Gen1', gen2: 'Gen2 ou superior' };
 
     const $ = (id) => document.getElementById(id);
 
-    let config = null;
+    let store = null;        // tudo o que fica guardado: { userName, activeId, profiles }
+    let config = null;       // o portão ativo, um dos store.profiles
+    let editingId = null;    // portão aberto nas Definições (null se for um novo)
     let gateStatus = null;   // último resultado da verificação do portão
     let gateCheck = null;    // verificação em curso, partilhada entre chamadas
     let epoch = 0;           // muda com a configuração, para ignorar respostas antigas
@@ -383,10 +415,10 @@
     const isPulse = (s) => Number.isInteger(s) && s >= 1 && s <= 30;
 
     const isPassword = (p) => p === undefined || typeof p === 'string';
+    const isName = (n) => typeof n === 'string' && n !== '';
 
-    function isValidConfig(c) {
-        if (!c || typeof c.userName !== 'string' || !c.userName) return false;
-        if (typeof c.networkName !== 'string' || !c.networkName) return false;
+    function isValidProfile(c) {
+        if (!c || !isName(c.id) || typeof c.name !== 'string' || typeof c.networkName !== 'string') return false;
         const g = c.gate;
         if (!g || parseHost(g.host) !== g.host || !isGen(g.gen) || !isChannel(g.channel) || !isPulse(g.pulseSeconds) || !isPassword(g.password)) return false;
         const p = c.plug;
@@ -397,22 +429,58 @@
         return false;
     }
 
-    function loadConfig() {
+    const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+    function readStored(key) {
         try {
-            const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-            return isValidConfig(stored) ? stored : null;
+            return JSON.parse(localStorage.getItem(key));
         } catch {
             return null;
         }
     }
 
-    function saveConfig() {
+    function loadStore() {
+        let stored = readStored(STORAGE_KEY);
+        if (!stored) {
+            const old = readStored(OLD_STORAGE_KEY);
+            if (!old) return null;
+            const { userName, networkName, gate, plug } = old;
+            stored = { userName, profiles: [{ id: newId(), name: '', networkName, gate, plug }] };
+        }
+        if (!isName(stored.userName) || !Array.isArray(stored.profiles)) return null;
+        const profiles = stored.profiles.filter(isValidProfile);
+        if (!profiles.length) return null;
+        const active = profiles.find((p) => p.id === stored.activeId) ?? profiles[0];
+        return { userName: stored.userName, activeId: active.id, profiles };
+    }
+
+    function saveStore() {
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+            // Só depois de guardado no formato novo: não deixar uma cópia antiga com a palavra-passe.
+            localStorage.removeItem(OLD_STORAGE_KEY);
             return true;
         } catch {
             return false;
         }
+    }
+
+    const activeProfile = () => store?.profiles.find((p) => p.id === store.activeId) ?? null;
+
+    function profileLabel(profile) {
+        return profile.name || `Portão ${store.profiles.indexOf(profile) + 1}`;
+    }
+
+    function nextProfileName() {
+        const used = new Set(store.profiles.map(profileLabel));
+        let n = store.profiles.length + 1;
+        while (used.has(`Portão ${n}`)) n += 1;
+        return `Portão ${n}`;
+    }
+
+    // O outro portão guardado que usa o Shelly com este MAC, se houver.
+    function otherProfileWith(mac, current) {
+        return store?.profiles.find((p) => p !== current && p.gate.mac === mac) ?? null;
     }
 
     /* ---------- Endereços da API do Shelly ---------- */
@@ -530,6 +598,8 @@
         return { realm, username: 'admin', nonce, cnonce, nc, response, algorithm: 'SHA-256' };
     }
 
+    const passwordKey = (device) => `${device.host} ${device.password}`;
+
     // Chamada RPC por WebSocket. Ao contrário do HTTP, o desafio de autenticação chega na
     // própria resposta, que a página consegue ler. O primeiro pedido segue sem credenciais
     // (o Shelly recusa-o sem o executar) e é repetido uma vez já autenticado.
@@ -594,7 +664,7 @@
             };
         });
 
-        if (outcome.reason === 'password' && device.password) rejectedPasswords.add(device.host);
+        if (outcome.reason === 'password' && device.password) rejectedPasswords.add(passwordKey(device));
         if (outcome.reason === 'unreachable' && (await permissionState()) === 'denied') outcome.reason = 'denied';
         return outcome;
     }
@@ -628,7 +698,7 @@
             status.info = await identify(device.host);
         }
         if (!status.online || !needsAuth(status, device) || blocker(status, device)) return status;
-        const outcome = rejectedPasswords.has(device.host)
+        const outcome = rejectedPasswords.has(passwordKey(device))
             ? { reason: 'password' }
             : await rpcCall(device, 'Switch.GetStatus', { id: device.channel });
         return outcome.ok ? { ...status, authOk: true } : { ...status, authProblem: rpcProblem(outcome) };
@@ -642,7 +712,7 @@
     function blocker(status, device) {
         if (!status.online) return offlineText(status.reason);
         if (isOtherDevice(status, device)) {
-            return 'Responde um Shelly diferente neste endereço. Se o substituíste, abre as Definições e guarda de novo.';
+            return 'Responde um Shelly diferente neste endereço.';
         }
         if (!status.readable) return status.authProblem || null;
         if (!status.info) return 'O aparelho neste endereço não parece ser um Shelly.';
@@ -725,6 +795,8 @@
                 `Está configurado como ${GEN_LABEL[config.gate.gen]}, mas o Shelly é ${GEN_LABEL[status.info.gen]}.`;
         }
 
+        renderOtherNotice(status);
+
         // A procura é útil quando o IP pode estar errado: sem resposta ou outro aparelho.
         const maybeWrongHost = status.online
             ? isOtherDevice(status, config.gate) || (!status.info && (status.readable || Boolean(status.authProblem)))
@@ -736,8 +808,8 @@
                 showNetwork('bad', 'Acesso à rede local bloqueado', offlineText('denied'));
             } else {
                 const hint = onCellular()
-                    ? `Estás a usar dados móveis: liga o Wi-Fi à rede ${network}.`
-                    : `Confirma que estás na rede ${network} e que o Shelly tem energia.`;
+                    ? `Estás a usar dados móveis: liga o Wi-Fi ${network ? `à rede ${network}` : 'de casa'}.`
+                    : `Confirma que estás ${network ? `na rede ${network}` : 'no Wi-Fi de casa'} e que o Shelly tem energia.`;
                 showNetwork('bad', `Sem ligação ao portão`, hint);
             }
         } else if (problem) {
@@ -748,23 +820,53 @@
                 : status.info
                 ? `O Shelly do portão respondeu em ${status.ms} ms.`
                 : `Há resposta em ${config.gate.host} (${status.ms} ms), mas não é possível confirmar que é o teu Shelly.`;
-            showNetwork('ok', `Ligado à rede ${network}`, detail);
+            showNetwork('ok', network ? `Ligado à rede ${network}` : 'Ligado ao portão', detail);
         }
+    }
+
+    // Quando responde outro Shelly: pode ser outro dos portões guardados ou um aparelho novo.
+    function renderOtherNotice(status) {
+        const other = status.online && isOtherDevice(status, config.gate);
+        $('otherNotice').hidden = !other;
+        if (!other) return;
+        const owner = otherProfileWith(status.info.mac, config);
+        $('switchProfileButton').hidden = !owner;
+        $('adoptButton').hidden = Boolean(owner);
+        if (owner) {
+            $('otherNoticeText').textContent = `Este é o Shelly do portão "${profileLabel(owner)}".`;
+            $('switchProfileButton').textContent = `Mudar para "${profileLabel(owner)}"`;
+            $('switchProfileButton').dataset.profile = owner.id;
+        } else {
+            $('otherNoticeText').textContent = store.profiles.length > 1
+                ? 'Se estás noutro local, escolhe o portão certo em cima. Passa a usar este Shelly só se substituíste o aparelho deste portão.'
+                : 'Se substituíste o aparelho, podes passar a usar este Shelly.';
+        }
+    }
+
+    function adoptDevice() {
+        const status = gateStatus;
+        if (!status?.online || !isOtherDevice(status, config.gate)) return;
+        config.gate.mac = status.info.mac;
+        resetState();
+        saveStore();
+        showMain();
     }
 
     function checkGate() {
         if (gateCheck) return gateCheck;
         const startedAt = epoch;
-        showNetwork('checking', `A verificar a rede ${config.networkName}…`, '');
+        showNetwork('checking', config.networkName ? `A verificar a rede ${config.networkName}…` : 'A verificar o portão…', '');
 
         const check = inspect(config.gate).then((status) => {
             if (startedAt !== epoch) return null;
             gateCheck = null;
             gateStatus = status;
-            // Guarda a identidade do Shelly na primeira resposta legível.
-            if (status.info && !config.gate.mac && status.info.gen === config.gate.gen) {
+            // Guarda a identidade do Shelly na primeira resposta legível, exceto se for a de outro
+            // portão no mesmo relé (configurado noutro local com o mesmo IP, por exemplo).
+            if (status.info && !config.gate.mac && status.info.gen === config.gate.gen
+                && otherProfileWith(status.info.mac, config)?.gate.channel !== config.gate.channel) {
                 config.gate.mac = status.info.mac;
-                saveConfig();
+                saveStore();
             }
             renderGateStatus(status);
             return status;
@@ -773,12 +875,19 @@
         return check;
     }
 
+    // Com vários portões, o botão diz qual vai acionar.
+    function renderGateButton() {
+        const button = $('gateButton');
+        button.disabled = gateBusy;
+        button.textContent = gateBusy ? 'A enviar…'
+            : store.profiles.length > 1 ? `Abrir / Fechar\n${profileLabel(config)}`
+            : 'Abrir / Fechar portão';
+    }
+
     async function operateGate() {
         if (gateBusy) return;
         gateBusy = true;
-        const button = $('gateButton');
-        button.disabled = true;
-        button.textContent = 'A enviar…';
+        renderGateButton();
         showMessage('A enviar o comando…');
         const startedAt = epoch;
         let cooldown = 0;
@@ -802,8 +911,7 @@
             // Evita que um duplo toque envie um segundo impulso.
             setTimeout(() => {
                 gateBusy = false;
-                button.disabled = false;
-                button.textContent = 'Abrir / Fechar portão';
+                if (config) renderGateButton();
             }, cooldown);
         }
     }
@@ -964,10 +1072,11 @@
         await Promise.all(Array.from({ length: SCAN_PARALLEL }, worker));
     }
 
-    function setScanning(active) {
+    function setScanning(active, withBar = active) {
         $('scanButton').textContent = active ? 'Parar' : 'Procurar';
         $('scanPrefix').disabled = active;
-        $('scanBar').hidden = !active;
+        $('detectButton').disabled = active;
+        $('scanBar').hidden = !withBar;
     }
 
     function stopScan() {
@@ -985,6 +1094,57 @@
         $('scanOthers').open = false;
         $('scanProgress').textContent = '';
         $('scanError').textContent = '';
+        $('detectChoices').replaceChildren();
+        $('detectChoices').hidden = true;
+    }
+
+    // Diz que redes têm um router a responder num dos endereços habituais.
+    async function detectNetworks(signal) {
+        await requestLanPermission(ROUTER_GUESSES[0], signal);
+        if (signal.aborted || (await permissionState()) === 'denied') return [];
+        const answered = await Promise.all(ROUTER_GUESSES.map(knock));
+        const prefixes = ROUTER_GUESSES.filter((_, i) => answered[i])
+            .map((host) => host.slice(0, host.lastIndexOf('.')));
+        return [...new Set(prefixes)];
+    }
+
+    function useNetwork(prefix) {
+        $('scanPrefix').value = prefix;
+        startScan();
+    }
+
+    async function startDetection() {
+        clearScanResults();
+        const controller = new AbortController();
+        scanController = controller;
+        setScanning(true, false);
+        $('scanProgress').textContent = 'A detetar a rede…';
+
+        const prefixes = await detectNetworks(controller.signal);
+        const denied = (await permissionState()) === 'denied';
+        if (controller.signal.aborted) return;
+        scanController = null;
+        setScanning(false);
+
+        if (denied) {
+            $('scanProgress').textContent = '';
+            $('scanError').textContent = offlineText('denied');
+        } else if (prefixes.length === 1) {
+            useNetwork(prefixes[0]);
+        } else if (prefixes.length) {
+            $('scanProgress').textContent = 'Respondem várias redes. Escolhe a do teu Wi-Fi.';
+            for (const prefix of prefixes) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = `${prefix}.x`;
+                button.addEventListener('click', () => useNetwork(prefix));
+                $('detectChoices').append(button);
+            }
+            $('detectChoices').hidden = false;
+        } else {
+            $('scanProgress').textContent = '';
+            $('scanError').textContent = 'Não foi possível detetar a rede. Escreve os três primeiros números do IP deste telemóvel: nas definições do Android, abre os detalhes da ligação Wi-Fi e procura "Endereço IP".';
+        }
     }
 
     function configuredPlugHost() {
@@ -995,7 +1155,10 @@
     }
 
     function addScanResult({ host, info }) {
-        const known = Boolean(info && config?.gate.mac === info.mac);
+        // O portão a que a procura se destina; nenhum, se for um novo.
+        const target = scanOrigin === 'setup' && !editingId ? null : config;
+        const known = Boolean(info && target?.gate.mac === info.mac);
+        const owner = info && !known ? otherProfileWith(info.mac, target) : null;
         const isPlug = !known && host === configuredPlugHost();
         const card = document.createElement('section');
         card.className = known ? 'card result known' : 'card result';
@@ -1008,6 +1171,7 @@
         };
 
         if (known) line('p', '✓ É o Shelly que já usavas', 'tag');
+        if (owner) line('p', `Já usado no portão "${profileLabel(owner)}"`, 'tag');
         if (info) {
             line('strong', info.name || info.model || 'Shelly');
             line('p', [host, info.model, GEN_LABEL[info.gen], `MAC …${info.mac.slice(-6)}`].filter(Boolean).join(' · '), 'muted');
@@ -1079,7 +1243,7 @@
         } else if (shellys) {
             $('scanProgress').textContent = `Procura terminada. Shellys encontrados: ${shellys}.`;
         } else {
-            $('scanProgress').textContent = 'Nenhum Shelly identificado. Confirma o Wi-Fi e a rede indicada, e procura outra vez.';
+            $('scanProgress').textContent = 'Nenhum Shelly identificado. Confirma o Wi-Fi e a rede indicada (ou usa "Detetar a minha rede") e procura outra vez.';
         }
     }
 
@@ -1113,7 +1277,8 @@
         const gen = info?.gen ?? config.gate.gen;
         config.gate = { ...config.gate, host, gen, password: gen === 'gen2' ? password : '', mac: info?.mac ?? null };
         resetState();
-        const saved = saveConfig();
+        rejectedPasswords.clear();
+        const saved = saveStore();
         showMain();
         showMessage(
             saved ? `Portão atualizado para ${host}.` : 'Não foi possível guardar: a alteração perde-se ao fechar a página.',
@@ -1143,12 +1308,22 @@
         $('plugCustomFields').hidden = type !== 'custom';
     }
 
-    function showSetup() {
-        const gate = config?.gate;
-        const plug = config?.plug;
-        $('setupTitle').textContent = config ? 'Definições' : 'Bem-vindo! Vamos configurar';
-        $('userName').value = config?.userName ?? '';
-        $('networkName').value = config?.networkName ?? '';
+    // Abre as Definições do portão ativo ou, com adding, o formulário de um portão novo.
+    function showSetup({ adding = false } = {}) {
+        const profile = adding ? null : config;
+        editingId = profile?.id ?? null;
+        const several = (store?.profiles.length ?? 0) > 1;
+        const gate = profile?.gate;
+        const plug = profile?.plug;
+        $('setupTitle').textContent = !store ? 'Bem-vindo! Vamos configurar'
+            : adding ? 'Novo portão'
+            : several ? `Definições · ${profileLabel(profile)}`
+            : 'Definições';
+        $('userName').value = store?.userName ?? '';
+        // O nome do portão só interessa quando há (ou vai haver) mais do que um.
+        $('profileNameFields').hidden = !(adding || several);
+        $('profileName').value = adding ? nextProfileName() : profile ? profileLabel(profile) : '';
+        $('networkName').value = profile?.networkName ?? '';
         $('gateHost').value = gate?.host ?? '';
         $('gateGen').value = gate?.gen ?? 'gen2';
         $('gatePassword').value = gate?.password ?? '';
@@ -1164,20 +1339,54 @@
         $('gateAdvanced').open = false;
         $('formError').textContent = '';
         document.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
-        $('cancelButton').hidden = !config;
-        $('resetButton').hidden = !config;
+        $('cancelButton').hidden = !store;
+        $('addProfileButton').hidden = !store || adding;
+        $('removeProfileButton').hidden = adding || !several;
+        $('resetButton').hidden = !store || adding;
         disarmReset();
+        disarmRemove();
         togglePlugFields();
         togglePasswordFields();
         showView('setupView');
     }
 
+    function renderProfiles() {
+        const bar = $('profileBar');
+        bar.replaceChildren();
+        bar.hidden = store.profiles.length < 2;
+        if (bar.hidden) return;
+        for (const profile of store.profiles) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = profileLabel(profile);
+            button.setAttribute('aria-pressed', String(profile === config));
+            button.addEventListener('click', () => switchProfile(profile.id));
+            bar.append(button);
+        }
+    }
+
+    function switchProfile(id) {
+        const profile = store.profiles.find((p) => p.id === id);
+        if (!profile || profile === config) return;
+        config = profile;
+        store.activeId = id;
+        resetState();
+        saveStore();
+        showMain();
+    }
+
     function showMain() {
         showView('mainView');
-        $('greeting').textContent = `Olá, ${config.userName}`;
+        $('greeting').textContent = `Olá, ${store.userName}`;
+        renderProfiles();
+        $('otherNotice').hidden = true;
         $('genNotice').hidden = true;
         $('mainScanButton').hidden = true;
         showMessage('');
+        // Uma confirmação pendente não pode passar para outro portão.
+        disarmPlugOff();
+        disarmAdopt();
+        renderGateButton();
         setPlugButtons();
         checkGate();
     }
@@ -1201,9 +1410,14 @@
         const password = (prefix) => ($(`${prefix}Gen`).value === 'gen2' ? $(`${prefix}Password`).value : '');
         const channel = (id) => integer(id, isChannel, 'O canal tem de ser um número entre 0 e 3.');
 
+        const userName = text('userName', 'Indica o teu nome.');
+        const typedName = $('profileName').value.trim();
         const result = {
-            userName: text('userName', 'Indica o teu nome.'),
-            networkName: text('networkName', 'Indica o nome da rede Wi-Fi.'),
+            id: editingId ?? newId(),
+            name: $('profileNameFields').hidden
+                ? store?.profiles.find((p) => p.id === editingId)?.name ?? ''
+                : typedName,
+            networkName: $('networkName').value.trim(),
             gate: {
                 host: host('gateHost'),
                 gen: $('gateGen').value,
@@ -1222,14 +1436,52 @@
         } else if (result.plug.type === 'custom') {
             Object.assign(result.plug, { onUrl: url('plugOnUrl'), offUrl: url('plugOffUrl') });
         }
-        return result;
+        return { userName, profile: result };
     }
 
     function resetState() {
         epoch += 1;
         gateStatus = null;
         gateCheck = null;
-        rejectedPasswords.clear();
+    }
+
+    // Acrescenta o portão novo ou substitui o que estava a ser editado.
+    function applyForm({ userName, profile }) {
+        store ??= { userName, activeId: profile.id, profiles: [] };
+        store.userName = userName;
+        const index = store.profiles.findIndex((p) => p.id === profile.id);
+        if (index === -1) {
+            // Ao passar a haver vários, todos ficam com um nome que não muda se um for removido.
+            if (store.profiles.length) {
+                store.profiles.forEach((p) => { p.name = profileLabel(p); });
+                profile.name ||= nextProfileName();
+            }
+            store.profiles.push(profile);
+        } else {
+            const previous = store.profiles[index];
+            // No mesmo endereço mantém-se a identidade do Shelly: guardar noutra casa não a troca.
+            if (previous.gate.host === profile.gate.host) profile.gate.mac = previous.gate.mac;
+            store.profiles[index] = profile;
+        }
+        config = profile;
+        store.activeId = profile.id;
+    }
+
+    function removeProfile() {
+        if (!store || store.profiles.length < 2) return;
+        const index = store.profiles.findIndex((p) => p.id === editingId);
+        if (index === -1) return;
+        const label = profileLabel(store.profiles[index]);
+        store.profiles.splice(index, 1);
+        config = store.profiles[0];
+        store.activeId = config.id;
+        resetState();
+        const saved = saveStore();
+        showMain();
+        showMessage(
+            saved ? `O portão "${label}" foi removido.` : 'Não foi possível guardar: a alteração perde-se ao fechar a página.',
+            saved ? 'ok' : 'warn'
+        );
     }
 
     $('setupForm').addEventListener('submit', (event) => {
@@ -1247,9 +1499,10 @@
             field.focus();
             return;
         }
-        config = next;
+        applyForm(next);
         resetState();
-        const saved = saveConfig();
+        rejectedPasswords.clear();
+        const saved = saveStore();
         showMain();
         if (!saved) {
             showMessage('Não foi possível guardar: a configuração perde-se ao fechar a página.', 'warn');
@@ -1257,19 +1510,29 @@
     });
 
     const disarmReset = confirmOnSecondTap($('resetButton'), 'Tocar de novo para apagar', () => {
-        try { localStorage.removeItem(STORAGE_KEY); } catch { /* sem armazenamento */ }
+        try {
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem(OLD_STORAGE_KEY);
+        } catch { /* sem armazenamento */ }
+        store = null;
         config = null;
         resetState();
+        rejectedPasswords.clear();
         showSetup();
     });
 
-    confirmOnSecondTap($('plugOffButton'), 'Confirmar: desligar', () => operatePlug(false));
+    const disarmRemove = confirmOnSecondTap($('removeProfileButton'), 'Tocar de novo para remover', removeProfile);
+    const disarmAdopt = confirmOnSecondTap($('adoptButton'), 'Confirmar: usar este Shelly', adoptDevice);
+    const disarmPlugOff = confirmOnSecondTap($('plugOffButton'), 'Confirmar: desligar', () => operatePlug(false));
+    $('addProfileButton').addEventListener('click', () => showSetup({ adding: true }));
+    $('switchProfileButton').addEventListener('click', (event) => switchProfile(event.currentTarget.dataset.profile));
+    $('detectButton').addEventListener('click', startDetection);
     $('plugOnButton').addEventListener('click', () => operatePlug(true));
     $('plugType').addEventListener('change', togglePlugFields);
     $('gateGen').addEventListener('change', togglePasswordFields);
     $('plugGen').addEventListener('change', togglePasswordFields);
     $('cancelButton').addEventListener('click', showMain);
-    $('settingsButton').addEventListener('click', showSetup);
+    $('settingsButton').addEventListener('click', () => showSetup());
     $('gateButton').addEventListener('click', operateGate);
     $('pingButton').addEventListener('click', ping);
     $('setupScanButton').addEventListener('click', () => showScan('setup'));
@@ -1277,7 +1540,8 @@
     $('scanForm').addEventListener('submit', (event) => {
         event.preventDefault();
         if (scanController) stopScan();
-        else startScan();
+        else if ($('scanPrefix').value.trim()) startScan();
+        else startDetection();
     });
     $('scanBackButton').addEventListener('click', () => {
         if (scanOrigin === 'setup') showView('setupView');
@@ -1288,8 +1552,22 @@
         if (!gen) return;
         config.gate.gen = gen;
         resetState();
-        saveConfig();
+        saveStore();
         showMain();
+    });
+
+    // Alterações feitas noutra janela: recarregar, mantendo o portão escolhido nesta.
+    window.addEventListener('storage', (event) => {
+        if (event.key !== STORAGE_KEY && event.key !== null) return;
+        const fresh = loadStore();
+        const contents = (s) => JSON.stringify(s && [s.userName, s.profiles]);
+        if (contents(fresh) === contents(store)) return;
+        const currentId = config?.id;
+        store = fresh;
+        config = store?.profiles.find((p) => p.id === currentId) ?? activeProfile();
+        resetState();
+        if (!store) showSetup();
+        else if (!$('mainView').hidden) showMain();
     });
 
     // Volta a verificar quando a app regressa ao ecrã ou a rede muda.
@@ -1327,9 +1605,14 @@
     // Pede ao browser para não apagar a configuração nem a cópia offline quando faltar espaço.
     navigator.storage?.persist?.().catch(() => {});
 
-    config = loadConfig();
-    if (config) showMain();
-    else showSetup();
+    store = loadStore();
+    config = activeProfile();
+    if (store) {
+        saveStore(); // converte a configuração antiga, se existir
+        showMain();
+    } else {
+        showSetup();
+    }
 })();
 </script>
 

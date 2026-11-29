@@ -2,7 +2,7 @@
 
 Uma página estática, sem dependências, instalável como app e capaz de abrir sem internet, para abrir e fechar o portão da garagem através de um relé [Shelly](https://www.shelly.com/) ligado à rede de casa.
 
-Cada pessoa configura a app no seu telemóvel. Os dados ficam no `localStorage` do browser, por isso várias pessoas podem usar a mesma página, cada uma no seu contexto.
+Cada pessoa configura a app no seu telemóvel. Os dados ficam no `localStorage` do browser, por isso várias pessoas podem usar a mesma página, cada uma no seu contexto. Quem tiver mais do que um portão pode [guardar vários](#vários-portões).
 
 ## Versão online
 
@@ -21,7 +21,7 @@ Cada pessoa configura a app no seu telemóvel. Os dados ficam no `localStorage` 
 ## Preparar o Shelly
 
 1. **Instala o Shelly** no comando do portão (contacto seco, em paralelo com o botão de parede) e adiciona-o à tua rede Wi-Fi. A parte elétrica deve ser feita segundo o manual do Shelly e do motor.
-2. **Descobre o IP.** Aparece na app Shelly (nas informações do dispositivo) ou na lista de dispositivos do router. Exemplo: `192.168.1.100`.
+2. **Descobre o IP.** Aparece na app Shelly (nas informações do dispositivo) ou na lista de dispositivos do router. Exemplo: `192.168.1.100`. Se não o souberes, a app pode [procurá-lo](#procurar-o-shelly-na-rede).
 3. **Fixa o IP** no router (reserva DHCP). Sem isto, o IP pode mudar e a app deixa de encontrar o portão.
 4. **Ativa o auto-off no próprio Shelly** (1 segundo). A app já pede ao Shelly para desligar o relé no fim do impulso, mas assim o relé também fica protegido quando é acionado por outra via.
 
@@ -34,7 +34,7 @@ Ao abrir a página pela primeira vez é pedida a configuração:
 | Campo | Exemplo | Notas |
 |---|---|---|
 | O teu nome | `Ana` | Aparece no topo: "Olá, Ana" |
-| Nome da rede Wi-Fi | `CasaWiFi` | Usado nas mensagens de ligação |
+| Nome da rede Wi-Fi (opcional) | `CasaWiFi` | Só serve para as mensagens de ligação: a app não o consegue confirmar |
 | IP do Shelly do portão | `192.168.1.100` | IP privado ou nome `.local`, com porta opcional |
 | Geração do Shelly | `Gen2 ou superior` | Gen1: Shelly 1, 1PM, 1L… |
 | Palavra-passe do Shelly | | Só Gen2 ou superior; vazio se a autenticação estiver desativada |
@@ -78,7 +78,7 @@ Limpar os dados do site no Chrome apaga a configuração **e** a cópia offline.
 - **Abrir / Fechar portão**: envia um único impulso. O botão fica bloqueado durante uns segundos para evitar um segundo toque acidental.
 - **Ping ao portão**: verifica se o Shelly está online e mostra o tempo de resposta.
 - **Tomada: Ligar / Desligar**: corta ou repõe a alimentação do Shelly. "Desligar" pede um segundo toque para confirmar.
-- **Definições**: altera a configuração ou apaga os dados.
+- **Definições**: altera a configuração, acrescenta ou remove portões, ou apaga os dados.
 
 A app **não sabe se o portão está aberto ou fechado**: o Shelly apenas simula um toque no botão do comando.
 
@@ -93,6 +93,20 @@ A app **não sabe se o portão está aberto ou fechado**: o Shelly apenas simula
 
 Os comandos nunca são repetidos automaticamente.
 
+## Vários portões
+
+Para quem tem, por exemplo, um portão em cada uma de duas casas. Com um só portão não há nada a fazer: o ecrã não muda.
+
+1. Em **Definições**, toca em **Adicionar outro portão**.
+2. Dá-lhe um nome (por exemplo `Praia`) e preenche o IP, a rede, a palavra-passe e a tomada desse portão. Para renomear o primeiro, abre as Definições dele.
+3. No ecrã principal aparecem os botões com os nomes, por baixo de "Olá, …". Toca num deles para mudar; o botão grande mostra o nome do portão que vai acionar.
+
+- O teu nome é comum; o resto da configuração é de cada portão.
+- A app abre no último portão escolhido e **nunca muda sozinha**.
+- **Definições** altera o portão escolhido. **Remover este portão** apaga só esse; **Apagar dados** apaga tudo.
+- Duas redes podem usar o mesmo IP. A app distingue os aparelhos pelo endereço MAC: se responder o Shelly de outro portão, bloqueia o comando e propõe **Mudar para "…"**. Isto só funciona quando a app consegue identificar o Shelly; num Gen1 que não deixe ler a resposta, usa IPs diferentes em cada casa.
+- Um relé de dois canais pode ser configurado como dois portões, com o mesmo IP e canais diferentes.
+
 ## Procurar o Shelly na rede
 
 Para quando não sabes o IP do Shelly ou quando ele mudou.
@@ -102,7 +116,7 @@ Para quando não sabes o IP do Shelly ou quando ele mudou.
 | Configuração / Definições | **Não sei o IP: procurar na rede** | Preenche IP, geração e palavra-passe no formulário. Falta **Guardar** |
 | Ecrã principal (sem ligação ou outro aparelho no IP) | **Procurar o Shelly na rede** | Guarda logo o novo IP, mantendo o canal e a duração do impulso |
 
-1. **Rede a procurar**: os três primeiros números do IP, por exemplo `192.168.1`. Vem preenchido a partir do IP que já tinhas escrito ou guardado. Se não souberes, vê o IP do telemóvel nos detalhes da ligação Wi-Fi.
+1. **Rede a procurar**: os três primeiros números do IP, por exemplo `192.168.1`. Vem preenchido a partir do IP que já tinhas escrito ou guardado. Se não souberes, [deixa a app detetar a rede](#detetar-a-rede).
 2. **Palavra-passe**: a do Shelly, se tiver.
 3. Toca em **Procurar**. São verificados os endereços de `.2` a `.253`, vários em simultâneo, esperando até 4 segundos por cada um; podes **Parar** a qualquer momento. A procura pode parar por momentos com "A aguardar que o browser liberte ligações…": é normal, e evita que o browser deixe de responder aos pedidos seguintes. Num Mac a procura completa demora cerca de 3 minutos.
 4. Toca em **Usar este** no aparelho certo.
@@ -110,10 +124,21 @@ Para quando não sabes o IP do Shelly ou quando ele mudou.
 Como reconhecer o teu:
 
 - **✓ É o Shelly que já usavas**: tem o mesmo endereço MAC que a app tinha memorizado.
+- **Já usado no portão "…"**: pertence a outro dos teus portões.
 - Se tiveres vários Shellys, compara o nome, o modelo e o final do MAC com o que aparece na app Shelly.
 - **Aparelhos não identificados**: responderam, mas a app não consegue confirmar que são um Shelly. É aqui que pode aparecer um Gen1; confirma o IP no router antes de o usares.
 
 A procura apenas lê informação, sem enviar a palavra-passe nem acionar relés. Não abrange os endereços `.1` e `.254` (normalmente o router) nem outras redes. Depois de encontrares o Shelly, fixa o IP no router para não voltar a mudar.
+
+### Detetar a rede
+
+O browser não deixa a página saber o IP do telemóvel. Em vez disso, ao tocar em **Detetar a minha rede** (ou em **Procurar** com o campo vazio), a app pergunta em simultâneo a 20 endereços habituais de routers e vê quais respondem, o que demora cerca de 4 segundos:
+
+`192.168.0.1`, `192.168.0.254`, `192.168.1.1`, `192.168.1.254`, `192.168.x.1` (com x = 2, 8, 10, 15, 31, 50, 68, 86, 88, 100 ou 178), `10.0.0.1`, `10.0.0.138`, `10.0.1.1`, `10.1.1.1` e `172.16.0.1`.
+
+- **Uma rede responde:** a procura começa logo.
+- **Respondem várias** (por exemplo, router e modem): escolhe a do teu Wi-Fi. Se a procura não encontrar o Shelly, experimenta a outra.
+- **Nenhuma:** o router usa outro endereço ou não responde por HTTP. Escreve os três primeiros números do IP do telemóvel, que aparece nas definições do Android, nos detalhes da ligação Wi-Fi.
 
 ## Tomada de reinício
 
@@ -139,7 +164,7 @@ Usa-se um impulso com desligar automático, e não `toggle`: com `toggle` o rel�
 
 Quando consegue identificar o Shelly (por HTTP, se ele permitir ler a resposta, ou por WebSocket nos Gen2 e superiores), a app também:
 
-- memoriza o endereço MAC do Shelly na primeira ligação e recusa enviar comandos se outro Shelly responder no mesmo IP (se trocares o aparelho, abre **Definições** e toca em **Guardar**);
+- memoriza o endereço MAC do Shelly na primeira ligação e recusa enviar comandos se outro Shelly responder no mesmo IP (se trocaste o aparelho, toca em **Passar a usar este Shelly** e confirma). Guardar as Definições sem mudar o IP mantém o MAC;
 - avisa quando a geração escolhida está errada e propõe a correção;
 - avisa quando o Shelly pede palavra-passe e ela não está configurada.
 
@@ -158,7 +183,7 @@ Ao abrir a app e no **Ping**, a palavra-passe é testada com um pedido só de le
 
 - Não há servidor próprio, contas nem estatísticas. Além de descarregar a própria app do GitHub Pages, a página só comunica com endereços da rede local: os que configurares e, durante a procura, os da rede indicada.
 - A palavra-passe do Shelly, se a preencheres, fica **sem cifra** no `localStorage`. Todas as páginas em `fmiguelt.github.io` partilham a mesma origem e conseguem lê-la, por isso usa uma palavra-passe exclusiva para o Shelly.
-- A configuração fica na chave `shellyPortao.v1` do `localStorage`. **Definições › Apagar dados** remove-a; limpar os dados do site no browser também.
+- A configuração de todos os portões fica na chave `shellyPortao.v2` do `localStorage`. **Definições › Apagar dados** remove-a; limpar os dados do site no browser também. A configuração das versões anteriores (`shellyPortao.v1`) é convertida automaticamente.
 - A página é pública, mas não contém dados de ninguém. Quem a abrir vê apenas o ecrã de configuração.
 
 ## Segurança
@@ -183,11 +208,12 @@ Sem autenticação, **qualquer pessoa ligada à tua rede Wi-Fi pode acionar o Sh
 | "sem confirmação do Shelly" | Normal se o Shelly não enviar cabeçalhos CORS. Em alguns Gen1 há a opção *Allow Cross-Origin Resource Sharing* nas definições avançadas (developer settings) |
 | Comando enviado mas o portão não se mexe | Geração e canal corretos; ligação elétrica; duração do impulso |
 | "Palavra-passe errada" | Corrigir nas Definições e **Guardar** |
+| "Responde um Shelly diferente neste endereço" | Escolher o portão certo; se substituíste o aparelho, **Passar a usar este Shelly** |
 | "Não foi possível abrir a ligação autenticada" | Chrome atualizado; permissão de rede local concedida |
 | "A geração configurada está errada" | Usar **Corrigir a configuração** |
 | VPN ligada no telemóvel | Pode impedir o acesso à rede local; desliga-a quando estiveres em casa |
 | Deixou de funcionar de um dia para o outro | O IP do Shelly pode ter mudado: usa **Procurar o Shelly na rede** e depois fixa o IP no router |
-| A procura não encontra o Shelly | Wi-Fi e rede indicada corretos; Shelly com energia; procurar outra vez |
+| A procura não encontra o Shelly | Wi-Fi e rede indicada corretos (experimentar **Detetar a minha rede**); Shelly com energia; procurar outra vez |
 | A app não abre sem internet | Foi aberta pelo menos uma vez com internet? Se limpaste os dados do site, abre-a de novo com internet |
 | Não aparece **Instalar app** | Pode já estar instalada; usa o menu **⋮** do Chrome |
 | Sem internet, o portão não responde | Dados móveis desligados e telemóvel ligado ao Wi-Fi do Shelly |
