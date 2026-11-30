@@ -1,245 +1,254 @@
-# Portão da Garagem (Shelly)
+# Garage Gate (Shelly)
 
-Uma página estática, sem dependências, instalável como app e capaz de abrir sem internet, para abrir e fechar o portão da garagem através de um relé [Shelly](https://www.shelly.com/) ligado à rede de casa.
+**English** · [Português](README-PT.md)
 
-Cada pessoa configura a app no seu telemóvel. Os dados ficam no `localStorage` do browser, por isso várias pessoas podem usar a mesma página, cada uma no seu contexto. Quem tiver mais do que um portão pode [guardar vários](#vários-portões).
+A static page with no dependencies, installable as an app and able to open without internet, to open and close your garage gate through a [Shelly](https://www.shelly.com/) relay connected to your home network.
 
-## Versão online
+**Open your garage gate even when the network has no internet access.**
+
+## Why this app
+
+If your network has internet access, the official Shelly app (with Shelly Cloud) or integrations such as Google Home are probably the better choice. Those depend on that connection.
+
+This app is built for the other scenario: a network **without internet access**, either because the connection is down or because the place never had one. Your phone talks directly to the Shelly relay over the local network, with no cloud or servers in between.
+
+The app only needs the internet the **first time you open it**, to be downloaded; from then on it opens and works without it.
+
+Each person sets up the app on their own phone. The data is kept in the browser's `localStorage`, so several people can use the same page, each with their own setup. If you have more than one gate, you can [save several](#multiple-gates).
+
+> The app's interface is in European Portuguese. This document shows labels and messages as they appear on screen, with their meaning in English in brackets.
+
+## Live version
 
 **https://fmiguelt.github.io/shelly-portao/**
 
-## Requisitos
+## Requirements
 
-| O quê | Detalhe |
+| What | Details |
 |---|---|
-| Telemóvel | **Android com Chrome** (ver [Limitações](#limitações) sobre o iPhone) |
-| Rede | O telemóvel tem de estar na rede Wi-Fi de casa (ou ligado a ela por VPN) |
-| Shelly | Gen1 ou Gen2 e superiores, com um IP fixo na rede local |
-| Palavra-passe (opcional) | Suportada só no **Gen2 ou superior**, com **Chrome 147** ou mais recente. No Gen1 tem de estar desativada |
-| Tomada (opcional) | Shelly Plug, ou outra com endereços HTTP locais para ligar e desligar |
+| Phone | **Android with Chrome** (see [Limitations](#limitations) about the iPhone) |
+| Network | The phone must be on your home Wi-Fi network (or connected to it through a VPN) |
+| Shelly | Gen1, or Gen2 and later, with a fixed IP on the local network |
+| Password (optional) | Supported only on **Gen2 or later**, with **Chrome 147** or newer. It must be disabled on Gen1 |
+| Smart plug (optional) | A Shelly Plug, or another one with local HTTP addresses to switch it on and off |
 
-## Preparar o Shelly
+## Preparing the Shelly
 
-1. **Instala o Shelly** no comando do portão (contacto seco, em paralelo com o botão de parede) e adiciona-o à tua rede Wi-Fi. A parte elétrica deve ser feita segundo o manual do Shelly e do motor.
-2. **Descobre o IP.** Aparece na app Shelly (nas informações do dispositivo) ou na lista de dispositivos do router. Exemplo: `192.168.1.100`. Se não o souberes, a app pode [procurá-lo](#procurar-o-shelly-na-rede).
-3. **Fixa o IP** no router (reserva DHCP). Sem isto, o IP pode mudar e a app deixa de encontrar o portão.
-4. **Ativa o auto-off no próprio Shelly** (1 segundo). A app já pede ao Shelly para desligar o relé no fim do impulso, mas assim o relé também fica protegido quando é acionado por outra via.
+1. **Install the Shelly** on the gate controller (dry contact, in parallel with the wall button) and add it to your Wi-Fi network. Do the electrical work as described in the manuals of the Shelly and of the gate motor.
+2. **Find its IP.** It is shown in the Shelly app (in the device information) or in your router's device list. Example: `192.168.1.100`. If you don't know it, the app can [search for it](#finding-the-shelly-on-the-network).
+3. **Reserve the IP** on the router (DHCP reservation). Otherwise the IP may change and the app will no longer find the gate.
+4. **Enable auto-off on the Shelly itself** (1 second). The app already asks the Shelly to switch the relay off at the end of the pulse, but this also protects the relay when it is triggered by other means.
 
-Para confirmar o IP, abre `http://IP-DO-SHELLY/shelly` no browser do telemóvel. Deve aparecer um texto com os dados do aparelho; os Gen2 e superiores incluem o campo `"gen"`.
+To check the IP, open `http://SHELLY-IP/shelly` in your phone's browser. You should see some text describing the device; Gen2 and later include the `"gen"` field.
 
-## Primeira utilização
+## First use
 
-Ao abrir a página pela primeira vez é pedida a configuração:
+The first time you open the page, it asks for the setup:
 
-| Campo | Exemplo | Notas |
+| Field on screen | Example | Notes |
 |---|---|---|
-| O teu nome | `Ana` | Aparece no topo: "Olá, Ana" |
-| Nome da rede Wi-Fi (opcional) | `CasaWiFi` | Só serve para as mensagens de ligação: a app não o consegue confirmar |
-| IP do Shelly do portão | `192.168.1.100` | IP privado ou nome `.local`, com porta opcional |
-| Geração do Shelly | `Gen2 ou superior` | Gen1: Shelly 1, 1PM, 1L… |
-| Palavra-passe do Shelly | | Só Gen2 ou superior; vazio se a autenticação estiver desativada |
-| Canal do relé (avançado) | `0` | `0` é o primeiro relé |
-| Duração do impulso (avançado) | `1` | De 1 a 30 segundos |
-| Tomada (opcional) | `Nenhuma` | Pode ser configurada mais tarde |
+| O teu nome (your name) | `Ana` | Shown at the top: "Olá, Ana" (Hello, Ana) |
+| Nome da rede Wi-Fi (Wi-Fi network name, optional) | `HomeWiFi` | Only used in connection messages: the app cannot verify it |
+| IP do Shelly do portão (gate Shelly IP) | `192.168.1.100` | Private IP or `.local` name, port optional |
+| Geração do Shelly (Shelly generation) | `Gen2 ou superior` (Gen2 or later) | Gen1: Shelly 1, 1PM, 1L… |
+| Palavra-passe do Shelly (Shelly password) | | Gen2 or later only; leave empty if authentication is disabled |
+| Canal do relé (relay channel, advanced) | `0` | `0` is the first relay |
+| Duração do impulso (pulse length, advanced) | `1` | 1 to 30 seconds |
+| Tomada de reinício (restart plug, optional) | `Nenhuma` (none) | Can be set up later |
 
-### Permissão de rede local
+### Local network permission
 
-Na primeira ligação, o Chrome pergunta se a página pode **aceder a dispositivos na rede local**. É preciso **permitir**: sem isso, uma página `https://` não consegue falar com o Shelly.
+On the first connection, Chrome asks whether the page may **access devices on your local network**. You must **allow** it: without this permission, an `https://` page cannot talk to the Shelly.
 
-Se recusaste por engano: toca no ícone à esquerda do endereço › **Permissões** › permite o acesso à rede local e recarrega a página.
+If you refused by mistake: tap the icon to the left of the address › **Permissions** › allow local network access, then reload the page.
 
-## Instalar como app e usar sem internet
+## Installing as an app and using it offline
 
-1. **Com internet**, abre https://fmiguelt.github.io/shelly-portao/ no Chrome. A primeira abertura descarrega a app para o telemóvel.
-2. Toca em **Instalar app** na própria página ou, se o botão não aparecer, no menu **⋮** do Chrome › **Instalar app** (ou **Adicionar ao ecrã principal**).
-3. Abre a app pelo ícone **Portão**. A partir daqui não precisa de internet, apenas de estar na rede do Shelly.
+1. **While online**, open https://fmiguelt.github.io/shelly-portao/ in Chrome. The first visit downloads the app to your phone.
+2. Tap **Instalar app** (Install app) on the page or, if the button is not shown, use Chrome's **⋮** menu › **Install app** (or **Add to Home screen**).
+3. Open the app from the **Portão** (Gate) icon. From now on it does not need the internet, only to be on the same network as the Shelly.
 
-A configuração é a mesma no Chrome e na app instalada.
+The setup is shared between Chrome and the installed app.
 
-### Wi-Fi sem acesso à internet
+### Wi-Fi without internet access
 
-- Se o Android avisar que a rede não tem internet, **mantém a ligação** a essa rede (e, se houver a opção, não voltes a perguntar).
-- Se o telemóvel passar a usar os **dados móveis**, deixa de chegar ao Shelly: desliga os dados móveis enquanto usas a app.
-- A permissão de [rede local](#permissão-de-rede-local) continua a ser necessária. Convém dá-la logo na primeira utilização.
+- If Android warns you that the network has no internet access, **stay connected** to it (and, if offered, choose not to be asked again).
+- If the phone switches to **mobile data**, it can no longer reach the Shelly: turn mobile data off while using the app.
+- The [local network permission](#local-network-permission) is still required. It is best to grant it during first use.
 
-Para confirmar que está tudo pronto: ativa o modo de avião, volta a ligar apenas o Wi-Fi, abre a app e faz **Ping**.
+To check that everything is ready: turn on airplane mode, turn Wi-Fi back on by itself, open the app and tap **Ping ao portão** (Ping the gate).
 
-### Atualizações
+### Updates
 
-A app abre sempre com a cópia guardada e procura uma versão nova em segundo plano. Uma atualização aparece na **abertura seguinte** a uma abertura com internet: fecha a app por completo e volta a abri-la.
+The app always opens from its saved copy and looks for a new version in the background. An update shows up the **next time you open it** after having opened it online: close the app completely and open it again.
 
-O **número da versão** aparece no fundo da página: serve para confirmar que cópia está no telemóvel.
+The **version number** is shown at the bottom of the page, so you can check which copy is on your phone.
 
-Limpar os dados do site no Chrome apaga a configuração **e** a cópia offline.
+Clearing the site data in Chrome deletes both your setup **and** the offline copy.
 
-## O que há no ecrã
+## What is on screen
 
-- **Indicador de rede**: ✓ quando o Shelly responde, ✗ quando não há ligação ou quando há um problema. É verificado ao abrir a página, ao voltar a ela e quando a ligação muda.
-- **Abrir / Fechar portão**: envia um único impulso. O botão fica bloqueado durante uns segundos para evitar um segundo toque acidental.
-- **Ping ao portão**: verifica se o Shelly está online e mostra o tempo de resposta.
-- **Tomada: Ligar / Desligar**: corta ou repõe a alimentação do Shelly. "Desligar" pede um segundo toque para confirmar.
-- **Definições**: altera a configuração, acrescenta ou remove portões, ou apaga os dados.
+- **Network indicator**: ✓ when the Shelly responds, ✗ when there is no connection or something is wrong. It is checked when the page opens, when you return to it and when the connection changes.
+- **Abrir / Fechar portão** (Open / Close gate): sends a single pulse. The button is locked for a few seconds to avoid an accidental second tap.
+- **Ping ao portão** (Ping the gate): checks whether the Shelly is online and shows the response time.
+- **Tomada: Ligar / Desligar** (Plug: On / Off): cuts or restores power to the Shelly. "Desligar" asks for a second tap to confirm.
+- **Definições** (Settings): change the setup, add or remove gates, or delete your data.
 
-A app **não sabe se o portão está aberto ou fechado**: o Shelly apenas simula um toque no botão do comando.
+The app **does not know whether the gate is open or closed**: the Shelly only simulates a press of the controller's button.
 
-### Mensagens depois de um comando
+### Messages after a command
 
-| Mensagem | Significado |
+| Message | Meaning |
 |---|---|
-| "O Shelly confirmou o comando." | A resposta foi lida e o Shelly aceitou |
-| "Comando enviado (sem confirmação do Shelly)." | O pedido seguiu, mas o Shelly não deixa a página ler a resposta. Um erro do Shelly pode passar despercebido |
-| "Sem resposta. O comando pode ter sido executado…" | Olha para o portão antes de tentar de novo |
-| "Comando não enviado. …" | A app detetou um problema antes de enviar |
+| "O Shelly confirmou o comando." (The Shelly confirmed the command.) | The response was read and the Shelly accepted the command |
+| "Comando enviado (sem confirmação do Shelly)." (Command sent, not confirmed by the Shelly.) | The request was sent, but the Shelly does not let the page read the response. A Shelly error may go unnoticed |
+| "Sem resposta. O comando pode ter sido executado…" (No response. The command may have been carried out…) | Look at the gate before trying again |
+| "Comando não enviado. …" (Command not sent.) | The app found a problem before sending |
 
-Os comandos nunca são repetidos automaticamente.
+Commands are never retried automatically.
 
-## Vários portões
+## Multiple gates
 
-Para quem tem, por exemplo, um portão em cada uma de duas casas. Com um só portão não há nada a fazer: o ecrã não muda.
+For example, if you have a gate at each of two homes. With a single gate there is nothing to do: the screen stays the same.
 
-1. Em **Definições**, toca em **Adicionar outro portão**.
-2. Dá-lhe um nome (por exemplo `Praia`) e preenche o IP, a rede, a palavra-passe e a tomada desse portão. Para renomear o primeiro, abre as Definições dele.
-3. No ecrã principal aparecem os botões com os nomes, por baixo de "Olá, …". Toca num deles para mudar; o botão grande mostra o nome do portão que vai acionar.
+1. In **Definições** (Settings), tap **Adicionar outro portão** (Add another gate).
+2. Give it a name (for example `Beach house`) and fill in that gate's IP, network, password and plug. To rename the first one, open its settings.
+3. The main screen now shows a button for each gate, below the "Olá, …" greeting. Tap one to switch; the large button shows the name of the gate it will operate.
 
-- O teu nome é comum; o resto da configuração é de cada portão.
-- A app abre no último portão escolhido e **nunca muda sozinha**.
-- **Definições** altera o portão escolhido. **Remover este portão** apaga só esse; **Apagar dados** apaga tudo.
-- Duas redes podem usar o mesmo IP. A app distingue os aparelhos pelo endereço MAC: se responder o Shelly de outro portão, bloqueia o comando e propõe **Mudar para "…"**. Isto só funciona quando a app consegue identificar o Shelly; num Gen1 que não deixe ler a resposta, usa IPs diferentes em cada casa.
-- Um relé de dois canais pode ser configurado como dois portões, com o mesmo IP e canais diferentes.
+- Your name is shared; everything else belongs to each gate.
+- The app opens on the last gate you chose and **never switches by itself**.
+- **Definições** edits the selected gate. **Remover este portão** (Remove this gate) deletes only that one; **Apagar dados** (Delete data) deletes everything.
+- Two networks may use the same IP. The app tells devices apart by their MAC address: if another gate's Shelly responds, it blocks the command and offers **Mudar para "…"** (Switch to "…"). This only works when the app can identify the Shelly; with a Gen1 that does not let the page read its response, use a different IP at each location.
+- A two-channel relay can be set up as two gates, with the same IP and different channels.
 
-## Procurar o Shelly na rede
+## Finding the Shelly on the network
 
-Para quando não sabes o IP do Shelly ou quando ele mudou.
+For when you don't know the Shelly's IP, or when it has changed.
 
-| Onde | Botão | O que acontece ao escolher um aparelho |
+| Where | Button | What happens when you pick a device |
 |---|---|---|
-| Configuração / Definições | **Não sei o IP: procurar na rede** | Preenche IP, geração e palavra-passe no formulário. Falta **Guardar** |
-| Ecrã principal (sem ligação ou outro aparelho no IP) | **Procurar o Shelly na rede** | Guarda logo o novo IP, mantendo o canal e a duração do impulso |
+| Setup / Settings | **Não sei o IP: procurar na rede** (I don't know the IP: search the network) | Fills in the IP, generation and password in the form. You still need to tap **Guardar** (Save) |
+| Main screen (no connection, or another device at the IP) | **Procurar o Shelly na rede** (Search the network for the Shelly) | Saves the new IP straight away, keeping the channel and pulse length |
 
-1. **Rede a procurar**: os três primeiros números do IP, por exemplo `192.168.1`. Vem preenchido a partir do IP que já tinhas escrito ou guardado. Se não souberes, [deixa a app detetar a rede](#detetar-a-rede).
-2. **Palavra-passe**: a do Shelly, se tiver.
-3. Toca em **Procurar**. São verificados os endereços de `.2` a `.253`, vários em simultâneo, esperando até 4 segundos por cada um; podes **Parar** a qualquer momento. A procura pode parar por momentos com "A aguardar que o browser liberte ligações…": é normal, e evita que o browser deixe de responder aos pedidos seguintes. Num Mac a procura completa demora cerca de 3 minutos.
-4. Toca em **Usar este** no aparelho certo.
+1. **Rede a procurar** (Network to search): the first three numbers of the IP, for example `192.168.1`. It is pre-filled from the IP you had already typed or saved. If you don't know it, [let the app detect the network](#detecting-the-network).
+2. **Palavra-passe** (Password): the Shelly's, if it has one.
+3. Tap **Procurar** (Search). Addresses `.2` to `.253` are checked, several at a time, waiting up to 4 seconds for each; you can **Parar** (Stop) at any moment. The search may pause with "A aguardar que o browser liberte ligações…" (Waiting for the browser to free up connections…): this is normal, and keeps the browser able to handle the requests that follow. On a Mac, a full search takes about 3 minutes.
+4. Tap **Usar este** (Use this one) on the right device.
 
-Como reconhecer o teu:
+How to recognise yours:
 
-- **✓ É o Shelly que já usavas**: tem o mesmo endereço MAC que a app tinha memorizado.
-- **Já usado no portão "…"**: pertence a outro dos teus portões.
-- Se tiveres vários Shellys, compara o nome, o modelo e o final do MAC com o que aparece na app Shelly.
-- **Aparelhos não identificados**: responderam, mas a app não consegue confirmar que são um Shelly. É aqui que pode aparecer um Gen1; confirma o IP no router antes de o usares.
+- **✓ É o Shelly que já usavas** (This is the Shelly you were using): it has the same MAC address the app had stored.
+- **Já usado no portão "…"** (Already used by gate "…"): it belongs to another of your gates.
+- If you have several Shellys, compare the name, model and end of the MAC address with what the Shelly app shows.
+- **Aparelhos não identificados** (Unidentified devices): they responded, but the app cannot confirm they are a Shelly. A Gen1 may show up here; check the IP on your router before using it.
 
-A procura apenas lê informação, sem enviar a palavra-passe nem acionar relés. Não abrange os endereços `.1` e `.254` (normalmente o router) nem outras redes. Depois de encontrares o Shelly, fixa o IP no router para não voltar a mudar.
+The search only reads information: it never sends the password or triggers relays. It does not cover addresses `.1` and `.254` (usually the router) or other networks. Once you find the Shelly, reserve its IP on the router so it does not change again.
 
-### Detetar a rede
+### Detecting the network
 
-O browser não deixa a página saber o IP do telemóvel. Em vez disso, ao tocar em **Detetar a minha rede** (ou em **Procurar** com o campo vazio), a app pergunta em simultâneo a 20 endereços habituais de routers e vê quais respondem, o que demora cerca de 4 segundos:
+The browser does not let the page know the phone's IP. Instead, when you tap **Detetar a minha rede** (Detect my network), or **Procurar** with the field empty, the app contacts 20 common router addresses at once and sees which ones respond, which takes about 4 seconds:
 
-`192.168.0.1`, `192.168.0.254`, `192.168.1.1`, `192.168.1.254`, `192.168.x.1` (com x = 2, 8, 10, 15, 31, 50, 68, 86, 88, 100 ou 178), `10.0.0.1`, `10.0.0.138`, `10.0.1.1`, `10.1.1.1` e `172.16.0.1`.
+`192.168.0.1`, `192.168.0.254`, `192.168.1.1`, `192.168.1.254`, `192.168.x.1` (where x = 2, 8, 10, 15, 31, 50, 68, 86, 88, 100 or 178), `10.0.0.1`, `10.0.0.138`, `10.0.1.1`, `10.1.1.1` and `172.16.0.1`.
 
-- **Uma rede responde:** a procura começa logo.
-- **Respondem várias** (por exemplo, router e modem): escolhe a do teu Wi-Fi. Se a procura não encontrar o Shelly, experimenta a outra.
-- **Nenhuma:** o router usa outro endereço ou não responde por HTTP. Escreve os três primeiros números do IP do telemóvel, que aparece nas definições do Android, nos detalhes da ligação Wi-Fi.
+- **One network responds:** the search starts straight away.
+- **Several respond** (for example, a router and a modem): choose the one for your Wi-Fi. If the search does not find the Shelly, try the other.
+- **None:** your router uses a different address or does not respond over HTTP. Type the first three numbers of the phone's IP, shown in the Android settings under the Wi-Fi connection details.
 
-## Tomada de reinício
+## Restart plug
 
-Se o Shelly bloquear, uma tomada inteligente entre a corrente e o Shelly permite reiniciá-lo: **Desligar**, esperar uns segundos, **Ligar**.
+If the Shelly gets stuck, a smart plug between the mains and the Shelly lets you restart it: **Desligar** (Off), wait a few seconds, **Ligar** (On).
 
-- A tomada tem de estar ligada à rede **de forma independente** e ter **o seu próprio IP** (fixo no router).
-- Só serve se o Shelly for alimentado através dela. Um Shelly ligado diretamente à instalação elétrica não é afetado.
-- Em **Definições** escolhe:
-  - **Shelly Plug**: IP, geração, canal e, no Gen2 ou superior, a palavra-passe se tiver.
-  - **Outra (endereços HTTP)**: um endereço para ligar e outro para desligar, ambos na rede local e começados por `http://`. Têm de funcionar com um simples pedido GET, sem autenticação. Muitas tomadas de outras marcas só funcionam através da app do fabricante e não servem.
+- The plug must be connected to the network **on its own** and have **its own IP** (reserved on the router).
+- It only helps if the Shelly is powered through it. A Shelly wired directly to the electrical installation is not affected.
+- In **Definições** (Settings), choose:
+  - **Shelly Plug**: IP, generation, channel and, on Gen2 or later, the password if it has one.
+  - **Outra (endereços HTTP)** (Other, HTTP addresses): one address to switch on and another to switch off, both on the local network and starting with `http://`. They must work with a plain GET request, without authentication. Many plugs from other brands only work through the manufacturer's app and cannot be used.
 
-## Como funciona
+## How it works
 
-| Ação | Gen2 e superiores | Gen1 |
+| Action | Gen2 and later | Gen1 |
 |---|---|---|
-| Impulso no portão | `/rpc/Switch.Set?id=0&on=true&toggle_after=1` | `/relay/0?turn=on&timer=1` |
-| Ligar / desligar a tomada | `/rpc/Switch.Set?id=0&on=true` (ou `false`) | `/relay/0?turn=on` (ou `off`) |
+| Gate pulse | `/rpc/Switch.Set?id=0&on=true&toggle_after=1` | `/relay/0?turn=on&timer=1` |
+| Plug on / off | `/rpc/Switch.Set?id=0&on=true` (or `false`) | `/relay/0?turn=on` (or `off`) |
 | Ping | `/shelly` | `/shelly` |
 
-Se o Shelly não responder em **4 segundos**, o pedido termina em *timeout* (na primeira vez, enquanto o Chrome pede a permissão de rede local, a espera vai até 30 segundos).
+If the Shelly does not respond within **4 seconds**, the request times out (the first time, while Chrome is asking for the local network permission, the app waits up to 30 seconds).
 
-Usa-se um impulso com desligar automático, e não `toggle`: com `toggle` o relé ficava ligado e só um toque em cada dois acionava o portão.
+The app uses a pulse with automatic switch-off rather than `toggle`: with `toggle` the relay would stay on and only every other tap would operate the gate.
 
-Quando consegue identificar o Shelly (por HTTP, se ele permitir ler a resposta, ou por WebSocket nos Gen2 e superiores), a app também:
+When it can identify the Shelly (over HTTP, if the Shelly lets the page read the response, or over WebSocket on Gen2 and later), the app also:
 
-- memoriza o endereço MAC do Shelly na primeira ligação e recusa enviar comandos se outro Shelly responder no mesmo IP (se trocaste o aparelho, toca em **Passar a usar este Shelly** e confirma). Guardar as Definições sem mudar o IP mantém o MAC;
-- avisa quando a geração escolhida está errada e propõe a correção;
-- avisa quando o Shelly pede palavra-passe e ela não está configurada.
+- stores the Shelly's MAC address on the first connection and refuses to send commands if a different Shelly responds at the same IP (if you replaced the device, tap **Passar a usar este Shelly** (Use this Shelly from now on) and confirm). Saving the settings without changing the IP keeps the MAC address;
+- warns you when the selected generation is wrong and offers to fix it;
+- warns you when the Shelly requires a password and none is set.
 
-### Shelly com palavra-passe (Gen2 ou superior)
+### Password-protected Shelly (Gen2 or later)
 
-Com a palavra-passe preenchida nas Definições, a app fala com o Shelly por WebSocket (`ws://IP-DO-SHELLY/rpc`):
+With the password filled in under settings, the app talks to the Shelly over WebSocket (`ws://SHELLY-IP/rpc`):
 
-1. Envia o pedido; o Shelly recusa-o sem o executar e devolve um desafio.
-2. A app responde com a autenticação *digest* (SHA-256, utilizador `admin`) e repete o pedido uma vez.
+1. It sends the request; the Shelly rejects it without carrying it out and returns a challenge.
+2. The app answers with *digest* authentication (SHA-256, user `admin`) and repeats the request once.
 
-A palavra-passe não é enviada pela rede, apenas um resumo calculado a partir dela. O WebSocket é usado porque, por HTTP, o desafio vem num cabeçalho que a página não consegue ler.
+The password is never sent over the network, only a hash derived from it. WebSocket is used because over HTTP the challenge arrives in a header the page cannot read.
 
-Ao abrir a app e no **Ping**, a palavra-passe é testada com um pedido só de leitura (`Switch.GetStatus`), que não mexe no portão. Se for recusada, a app não volta a tentar até guardares de novo as Definições.
+When the app opens, and on **Ping**, the password is tested with a read-only request (`Switch.GetStatus`) that does not move the gate. If it is rejected, the app does not try again until you save the settings again.
 
-## Privacidade
+## Privacy
 
-- Não há servidor próprio, contas nem estatísticas. Além de descarregar a própria app do GitHub Pages, a página só comunica com endereços da rede local: os que configurares e, durante a procura, os da rede indicada.
-- A palavra-passe do Shelly, se a preencheres, fica **sem cifra** no `localStorage`. Todas as páginas em `fmiguelt.github.io` partilham a mesma origem e conseguem lê-la, por isso usa uma palavra-passe exclusiva para o Shelly.
-- A configuração de todos os portões fica na chave `shellyPortao.v2` do `localStorage`. **Definições › Apagar dados** remove-a; limpar os dados do site no browser também. A configuração das versões anteriores (`shellyPortao.v1`) é convertida automaticamente.
-- A página é pública, mas não contém dados de ninguém. Quem a abrir vê apenas o ecrã de configuração.
+- There is no server of its own, no accounts and no analytics. Apart from downloading the app itself from GitHub Pages, the page only communicates with local network addresses: the ones you set up and, during a search or network detection, the addresses being checked.
+- The Shelly password, if you fill it in, is stored **unencrypted** in `localStorage`. All pages on `fmiguelt.github.io` share the same origin and can read it, so use a password dedicated to the Shelly.
+- The setup for all gates is stored under the `shellyPortao.v2` key in `localStorage`. **Definições › Apagar dados** (Settings › Delete data) removes it, and so does clearing the site data in the browser. A setup from earlier versions (`shellyPortao.v1`) is converted automatically.
+- The page is public, but holds nobody's data. Anyone who opens it only sees the setup screen.
 
-## Segurança
+## Security
 
-Sem autenticação, **qualquer pessoa ligada à tua rede Wi-Fi pode acionar o Shelly**. Se puderes, ativa a palavra-passe no Shelly (Gen2 ou superior). Usa uma palavra-passe forte no Wi-Fi e não dês acesso a visitas na rede principal (usa a rede de convidados). Nunca abras portas no router para o Shelly ficar acessível a partir da internet.
+Without authentication, **anyone connected to your Wi-Fi network can trigger the Shelly**. If you can, enable a password on the Shelly (Gen2 or later). Use a strong Wi-Fi password and keep visitors off your main network (use the guest network). Never open ports on your router to make the Shelly reachable from the internet.
 
-## Limitações
+## Limitations
 
-- **Nome da rede Wi-Fi:** nenhum browser deixa uma página lê-lo. O ✓ significa "o Shelly respondeu", o que indica que estás na rede certa (ou ligado a ela por VPN). Sem resposta legível, significa apenas que algo respondeu naquele IP.
-- **Ping:** não é um ping ICMP, é um pedido HTTP ao Shelly.
-- **iPhone / Safari:** não é suportado. O Safari bloqueia pedidos de uma página `https://` para um endereço `http://` local.
-- **Autenticação no Gen1:** não é suportada.
-- **Tomadas com endereços HTTP:** não suportam palavra-passe.
-- **Fora de casa:** só funciona na rede local ou através de VPN.
+- **Wi-Fi network name:** no browser lets a page read it. The ✓ means "the Shelly responded", which indicates you are on the right network (or connected to it through a VPN). Without a readable response, it only means that something responded at that IP.
+- **Ping:** it is not an ICMP ping, but an HTTP request to the Shelly.
+- **iPhone / Safari:** not supported. Safari blocks requests from an `https://` page to a local `http://` address.
+- **Gen1 authentication:** not supported.
+- **Plugs with HTTP addresses:** passwords are not supported.
+- **Away from home:** it only works on the local network or through a VPN.
 
-## Resolução de problemas
+## Troubleshooting
 
-| Sintoma | O que verificar |
+| Symptom | What to check |
 |---|---|
-| ✗ "Sem ligação ao portão" | Wi-Fi ligado à rede certa; IP correto; Shelly com energia; rede de convidados ou "isolamento de clientes" no router |
-| ✗ "Acesso à rede local bloqueado" | Permitir o acesso nas permissões do site ([ver acima](#permissão-de-rede-local)) |
-| "sem confirmação do Shelly" | Normal se o Shelly não enviar cabeçalhos CORS. Em alguns Gen1 há a opção *Allow Cross-Origin Resource Sharing* nas definições avançadas (developer settings) |
-| Comando enviado mas o portão não se mexe | Geração e canal corretos; ligação elétrica; duração do impulso |
-| "Palavra-passe errada" | Corrigir nas Definições e **Guardar** |
-| "Responde um Shelly diferente neste endereço" | Escolher o portão certo; se substituíste o aparelho, **Passar a usar este Shelly** |
-| "Não foi possível abrir a ligação autenticada" | Chrome atualizado; permissão de rede local concedida |
-| "A geração configurada está errada" | Usar **Corrigir a configuração** |
-| VPN ligada no telemóvel | Pode impedir o acesso à rede local; desliga-a quando estiveres em casa |
-| Deixou de funcionar de um dia para o outro | O IP do Shelly pode ter mudado: usa **Procurar o Shelly na rede** e depois fixa o IP no router |
-| A procura não encontra o Shelly | Wi-Fi e rede indicada corretos (experimentar **Detetar a minha rede**); Shelly com energia; procurar outra vez |
-| A app não abre sem internet | Foi aberta pelo menos uma vez com internet? Se limpaste os dados do site, abre-a de novo com internet |
-| Não aparece **Instalar app** | Pode já estar instalada; usa o menu **⋮** do Chrome |
-| Sem internet, o portão não responde | Dados móveis desligados e telemóvel ligado ao Wi-Fi do Shelly |
+| ✗ "Sem ligação ao portão" (No connection to the gate) | Wi-Fi connected to the right network; correct IP; Shelly powered; guest network or "client isolation" on the router |
+| ✗ "Acesso à rede local bloqueado" (Local network access blocked) | Allow access in the site permissions ([see above](#local-network-permission)) |
+| "sem confirmação do Shelly" (not confirmed by the Shelly) | Normal if the Shelly does not send CORS headers. Some Gen1 devices have an *Allow Cross-Origin Resource Sharing* option in the advanced (developer) settings |
+| Command sent but the gate does not move | Correct generation and channel; wiring; pulse length |
+| "Palavra-passe errada" (Wrong password) | Fix it in the settings and tap **Guardar** (Save) |
+| "Responde um Shelly diferente neste endereço" (A different Shelly responds at this address) | Choose the right gate; if you replaced the device, tap **Passar a usar este Shelly** |
+| "Não foi possível abrir a ligação autenticada" (Could not open the authenticated connection) | Chrome up to date; local network permission granted |
+| "A geração configurada está errada" (The configured generation is wrong) | Use **Corrigir a configuração** (Fix the setup) |
+| VPN enabled on the phone | It may block local network access; turn it off when you are at home |
+| Stopped working from one day to the next | The Shelly's IP may have changed: use **Procurar o Shelly na rede**, then reserve the IP on the router |
+| The search does not find the Shelly | Correct Wi-Fi and network (try **Detetar a minha rede**); Shelly powered; search again |
+| The app does not open without internet | Has it been opened online at least once? If you cleared the site data, open it online again |
+| **Instalar app** is not shown | It may already be installed; use Chrome's **⋮** menu |
+| The gate does not respond when there is no internet | Mobile data off and phone connected to the Shelly's Wi-Fi |
 
-## Correr localmente
+## Running locally
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Abre `http://localhost:8000`. Não há passo de compilação. Como a app guarda uma cópia, ao alterares ficheiros é preciso recarregar duas vezes para veres a versão nova.
+Open `http://localhost:8000`. There is no build step. Because the app keeps a saved copy, you need to reload twice after changing files to see the new version.
 
-## Publicar no GitHub Pages
-
-1. Cria um repositório (por exemplo `shelly-portao`) e envia todos os ficheiros do projeto para o ramo `main`.
-2. No GitHub: **Settings** › **Pages** › **Source: Deploy from a branch** › `main` / `/ (root)` › **Save**.
-3. Ao fim de um ou dois minutos a página fica em `https://<utilizador>.github.io/shelly-portao/`.
-
-## Estrutura do projeto
+## Project structure
 
 ```
-index.html              # marcação, estilos e lógica
-sw.js                   # service worker: cópia offline
-manifest.webmanifest    # nome, cores e ícones da app instalada
-icons/                  # ícones da app
-README.md               # este ficheiro
+index.html              # markup, styles and logic
+sw.js                   # service worker: offline copy
+manifest.webmanifest    # name, colours and icons of the installed app
+icons/                  # app icons
+README.md               # this file
+README-PT.md            # documentation in Portuguese
 ```
 
-Em cada alteração publicada, aumenta o número da versão no fundo do `index.html`. Se acrescentares ou renomeares ficheiros da app, atualiza a lista `FILES` e a versão `CACHE` em `sw.js`.
+With every published change, increase the version number at the bottom of `index.html`. If you add or rename app files, update the `FILES` list and the `CACHE` version in `sw.js`.
