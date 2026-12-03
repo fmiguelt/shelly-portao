@@ -250,3 +250,7 @@ README-PT.md            # este ficheiro
 ```
 
 Em cada alteração publicada, aumenta o número da versão no fundo do `index.html`. Se acrescentares ou renomeares ficheiros da app, atualiza a lista `FILES` e a versão `CACHE` em `sw.js`.
+
+## Apoiar
+
+Se este projeto te for útil, podes apoiá-lo: [☕ Buy me a coffee](https://buymeacoffee.com/fmiguelt).

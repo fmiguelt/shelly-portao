@@ -252,3 +252,7 @@ README-PT.md            # documentation in Portuguese
 ```
 
 With every published change, increase the version number at the bottom of `index.html`. If you add or rename app files, update the `FILES` list and the `CACHE` version in `sw.js`.
+
+## Support
+
+If you find this project useful, you can support it: [☕ Buy me a coffee](https://buymeacoffee.com/fmiguelt).
